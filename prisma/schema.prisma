@@ -1,0 +1,62 @@
+generator client {
+  provider        = "prisma-client-js"
+  previewFeatures = ["fullTextSearch", "fullTextIndex"]
+  binaryTargets   = ["native", "rhel-openssl-1.0.x"]
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_URL")
+}
+
+// Modelos básicos
+model User {
+  id             String    @id @default(cuid())
+  name           String?
+  email          String?   @unique
+  emailVerified  DateTime?
+  image          String?
+  hashedPassword String?
+  role           String    @default("USER")
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  lgpdConsent    Boolean   @default(false)
+  lgpdConsentDate DateTime?
+  lgpdConsentVersion String?
+
+  bettor   Bettor?
+  operator Operator?
+}
+
+model Bettor {
+  id        String   @id @default(cuid())
+  userId    String   @unique
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Operator {
+  id             String       @id @default(cuid())
+  userId         String       @unique
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName    String
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @updatedAt
+  reclamacoes    Reclamacao[]
+}
+
+model Reclamacao {
+  id                  String    @id @default(cuid())
+  numeroReclamacao    String?
+  orgao               String?
+  status              String    @default("Em andamento")
+  valorEstimado       Float?
+  valorAutorizado     Float?
+  operadorId          String?
+  operador            Operator? @relation(fields: [operadorId], references: [id])
+  createdAt           DateTime  @default(now())
+  updatedAt           DateTime  @updatedAt
+  detalhes            Json?
+}

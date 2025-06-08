@@ -1,0 +1,87 @@
+# Node modules
+node_modules/
+
+# Next.js build output
+.next/
+out/
+
+# Next.js cache (importante para seu caso)
+.next/cache/
+
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+
+# Dependency directories
+.pnp/
+.pnp.js
+
+# Environment variables
+.env
+.env.local
+.env.development.local
+.env.test.local
+.env.production.local
+
+# VSCode settings
+.vscode/
+
+# MacOS files
+.DS_Store
+
+# Editor directories and files
+.idea/
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# npm package lock files
+package-lock.json
+yarn.lock
+.pnpm-lock.yaml
+
+# Build output (if using other build tools)
+dist/
+build/
+
+# Temporary files
+tmp/
+temp/
+
+# Optional npm cache directory
+.npm
+
+# Coverage directory used by testing tools
+coverage/
+
+# TypeScript cache
+*.tsbuildinfo
+
+# JetBrains IDEs
+*.iml
+
+# Optional: ignore public static files cache (depends on your setup)
+public/static/
+
+# Optional: ignore logs and debug files from next dev
+.next/debug/
+
+# Optional: MacOS Finder files
+.AppleDouble
+.LSOverride
+
+# Optional: yarn cache folder
+.yarn/cache/
+
+# Optional: local environment overrides (if any)
+.local/
+
+# Optional: ignore Docker-related files (if you have)
+docker-compose.override.yml
+
+
