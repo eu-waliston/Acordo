@@ -7,9 +7,9 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 interface StatsData {
   totalUsers: number
-  totalDisputes: number
-  pendingDisputes: number
-  resolvedDisputes: number
+  totalComplaints: number
+  pendingComplaints: number
+  resolvedComplaints: number
 }
 
 export function AdminStats() {
@@ -30,9 +30,9 @@ export function AdminStats() {
         // Definir dados de exemplo em caso de erro
         setStats({
           totalUsers: 0,
-          totalDisputes: 0,
-          pendingDisputes: 0,
-          resolvedDisputes: 0,
+          totalComplaints: 0,
+          pendingComplaints: 0,
+          resolvedComplaints: 0,
         })
       } finally {
         setIsLoading(false)
@@ -75,29 +75,29 @@ export function AdminStats() {
       </Card>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Total de Disputas</CardTitle>
+          <CardTitle className="text-sm font-medium">Total de Reclamações</CardTitle>
           <FileText className="h-4 w-4 text-muted-foreground" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{stats?.totalDisputes || 0}</div>
+          <div className="text-2xl font-bold">{stats?.totalComplaints || 0}</div>
         </CardContent>
       </Card>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Disputas Pendentes</CardTitle>
+          <CardTitle className="text-sm font-medium">Reclamações em andamento</CardTitle>
           <AlertTriangle className="h-4 w-4 text-amber-500" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{stats?.pendingDisputes || 0}</div>
+          <div className="text-2xl font-bold">{stats?.pendingComplaints || 0}</div>
         </CardContent>
       </Card>
       <Card>
         <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-          <CardTitle className="text-sm font-medium">Disputas Resolvidas</CardTitle>
+          <CardTitle className="text-sm font-medium">Reclamações resolvidas</CardTitle>
           <CheckCircle className="h-4 w-4 text-green-500" />
         </CardHeader>
         <CardContent>
-          <div className="text-2xl font-bold">{stats?.resolvedDisputes || 0}</div>
+          <div className="text-2xl font-bold">{stats?.resolvedComplaints || 0}</div>
         </CardContent>
       </Card>
     </div>
