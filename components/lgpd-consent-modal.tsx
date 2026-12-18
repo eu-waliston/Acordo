@@ -244,7 +244,7 @@ export function LgpdConsentModal({ isOpen, onClose, onAccept, onDecline }: LgpdC
 
                 <p>
                   Para exercer qualquer um desses direitos, entre em contato conosco através do e-mail{" "}
-                  <span className="font-medium">privacidade@conciliabets.com</span> ou através da seção "Privacidade" em
+                  <span className="font-medium">privacidade@conciliabets.com</span> ou através da seção &quot;Privacidade&quot; em
                   sua conta.
                 </p>
               </div>
