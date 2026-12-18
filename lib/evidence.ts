@@ -11,8 +11,13 @@ function storageConfig() {
   if (!S3_ENDPOINT || !S3_BUCKET || !S3_ACCESS_KEY_ID || !S3_SECRET_ACCESS_KEY) {
     throw new Error("Armazenamento privado não configurado. Defina as variáveis S3_*.")
   }
+  const endpoint = new URL(S3_ENDPOINT)
+  const isLocalEndpoint = endpoint.hostname === "localhost" || endpoint.hostname === "127.0.0.1"
+  if ((endpoint.protocol !== "https:" && !isLocalEndpoint) || endpoint.username || endpoint.password || endpoint.search || endpoint.hash) {
+    throw new Error("S3_ENDPOINT deve ser HTTPS e não pode conter credenciais, query ou fragmento.")
+  }
   return {
-    endpoint: S3_ENDPOINT,
+    endpoint: endpoint.toString().replace(/\\/$/, ""),
     bucket: S3_BUCKET,
     region: process.env.S3_REGION || "auto",
     accessKeyId: S3_ACCESS_KEY_ID,
