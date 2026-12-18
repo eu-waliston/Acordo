@@ -24,7 +24,7 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/admin/login")
-    if (status === "authenticated" && session.user.role !== "ADMIN") router.replace("/")
+    if (status === "authenticated" && session?.user.role !== "ADMIN") router.replace("/")
   }, [status, session, router])
 
   const loadStats = async () => {
@@ -38,7 +38,7 @@ export default function AdminDashboardPage() {
   }
 
   useEffect(() => {
-    if (status === "authenticated" && session.user.role === "ADMIN") void loadStats()
+    if (status === "authenticated" && session?.user.role === "ADMIN") void loadStats()
   }, [status, session])
 
   if (status === "loading" || status === "unauthenticated" || session?.user.role !== "ADMIN") {
