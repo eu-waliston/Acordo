@@ -12,8 +12,9 @@ const updateSchema = z.object({
   operadorId: z.string().min(1, "Operador é obrigatório").optional(),
 })
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session || !session.user) {
@@ -34,7 +35,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
     // Verificar se a reclamação existe
     const reclamacao = await db.reclamacao.findUnique({
-      where: { id: params.id },
+      where: { id: id },
     })
 
     if (!reclamacao) {
@@ -54,7 +55,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
     // Atualizar a reclamação
     const updatedReclamacao = await db.reclamacao.update({
-      where: { id: params.id },
+      where: { id: id },
       data: updateData,
     })
 
@@ -89,7 +90,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
 
     // Verificar se a reclamação existe
     const reclamacao = await db.reclamacao.findUnique({
-      where: { id: params.id },
+      where: { id: id },
     })
 
     if (!reclamacao) {
@@ -98,7 +99,7 @@ export async function DELETE(req: Request, { params }: { params: { id: string } 
 
     // Excluir a reclamação
     await db.reclamacao.delete({
-      where: { id: params.id },
+      where: { id: id },
     })
 
     return NextResponse.json({ message: "Reclamação excluída com sucesso" }, { status: 200 })
