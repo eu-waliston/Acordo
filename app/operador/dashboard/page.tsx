@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
 import { toast } from "@/hooks/use-toast"
+import { EvidencePanel } from "@/components/evidence-panel"
 
 type Complaint = {
   id: string
@@ -111,6 +112,7 @@ export default function OperadorDashboardPage() {
                   <p className="text-sm"><strong>Reclamante:</strong> {item.detalhes?.nome || "Não informado"}</p>
                   <p className="text-sm"><strong>Tipo:</strong> {item.detalhes?.tipo || "Não informado"}</p>
                   <p className="text-sm"><strong>Descrição:</strong> {item.detalhes?.descricao || "Sem descrição."}</p>
+                  <EvidencePanel complaintId={item.id} currentUserId={session.user.id} />
                   <div className="flex items-end gap-2"><label className="flex-1 space-y-1 text-sm"><span>Valor autorizado (R$)</span><Input type="number" min="0" step="0.01" value={values[item.id] ?? ""} onChange={(event) => setValues((current) => ({ ...current, [item.id]: event.target.value }))} /></label><Button onClick={() => void saveValue(item)} disabled={savingId === item.id}>{savingId === item.id ? <Loader2 className="h-4 w-4 animate-spin" /> : "Salvar"}</Button></div>
                 </CardContent>
               </Card>
