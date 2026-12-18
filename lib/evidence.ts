@@ -104,8 +104,8 @@ export async function createEvidenceDownloadUrl(objectKey: string, attachmentId:
 }
 
 export function maxEvidenceBytes() {
-  const configured = Number(process.env.EVIDENCE_MAX_FILE_SIZE_MB || "10")
-  const megabytes = Number.isFinite(configured) ? Math.min(20, Math.max(1, configured)) : 10
+  const configured = Number(process.env.EVIDENCE_MAX_FILE_SIZE_MB || "4")
+  const megabytes = Number.isFinite(configured) ? Math.min(4, Math.max(1, configured)) : 4
   return Math.floor(megabytes * 1024 * 1024)
 }
 
@@ -221,9 +221,10 @@ export async function authorizeComplaintAccess(complaintId: string) {
   })
   if (!complaint) return { response: NextResponse.json({ message: "Reclamação não encontrada." }, { status: 404 }) }
 
-  const allowed = user.role === "ADMIN"
-    || (user.role === "BETTOR" && complaint.bettor?.userId === user.id)
-    || (user.role === "OPERATOR" && complaint.operador?.userId === user.id)
+  const effectiveRole = user.role === "USER" ? "BETTOR" : user.role
+  const allowed = effectiveRole === "ADMIN"
+    || (effectiveRole === "BETTOR" && complaint.bettor?.userId === user.id)
+    || (effectiveRole === "OPERATOR" && complaint.operador?.userId === user.id)
   if (!allowed) return { response: NextResponse.json({ message: "Você não tem acesso a esta reclamação." }, { status: 403 }) }
 
   return { user, complaint }
