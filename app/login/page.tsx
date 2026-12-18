@@ -23,7 +23,8 @@ const formSchema = z.object({
 export default function LoginPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const callbackUrl = searchParams.get("callbackUrl") || "/dashboard"
+  const requestedCallback = searchParams.get("callbackUrl") || "/dashboard/bettor"
+  const callbackUrl = requestedCallback.startsWith("/") ? requestedCallback : "/dashboard/bettor"
   const role = searchParams.get("role")
   const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
@@ -43,6 +44,7 @@ export default function LoginPage() {
       const result = await signIn("credentials", {
         email: values.email,
         password: values.password,
+        role: role === "operator" ? "OPERATOR" : "BETTOR",
         redirect: false,
       })
 
@@ -60,7 +62,8 @@ export default function LoginPage() {
         description: "Redirecionando para o dashboard...",
       })
 
-      router.push(callbackUrl)
+      router.replace(callbackUrl)
+      router.refresh()
     } catch (error) {
       console.error(error)
       toast({
