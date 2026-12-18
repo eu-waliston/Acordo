@@ -26,6 +26,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!user || !user.operator || user.role !== "OPERATOR") {
       return NextResponse.json({ message: "Acesso negado" }, { status: 403 })
     }
+    if (user.operator.verificationStatus !== "VERIFIED") {
+      return NextResponse.json({ message: "Sua empresa ainda não foi verificada pela equipe da Acordo." }, { status: 403 })
+    }
 
     const body = await req.json()
     const { valorAutorizado } = updateSchema.parse(body)
@@ -44,9 +47,42 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     }
 
     // Atualizar o valor autorizado
-    const updatedReclamacao = await db.reclamacao.update({
-      where: { id: id },
-      data: { valorAutorizado },
+    const updatedReclamacao = await db.$transaction(async (tx) => {
+      const updated = await tx.reclamacao.update({
+        where: { id },
+        data: { valorAutorizado },
+      })
+      await tx.reclamacaoMovimentacao.create({
+        data: {
+          reclamacaoId: id,
+          autorId: user.id,
+          tipo: "OPERATOR_RESPONSE",
+          descricao: "O operador atualizou o valor autorizado para a reclamação.",
+        },
+      })
+      await tx.auditLog.create({
+        data: {
+          actorId: user.id,
+          action: "COMPLAINT_OPERATOR_RESPONSE_UPDATED",
+          entityType: "Reclamacao",
+          entityId: id,
+          metadata: { field: "valorAutorizado" },
+        },
+      })
+      if (reclamacao.bettorId) {
+        const bettor = await tx.bettor.findUnique({ where: { id: reclamacao.bettorId }, select: { userId: true } })
+        if (bettor?.userId) {
+          await tx.notificacao.create({
+            data: {
+              userId: bettor.userId,
+              reclamacaoId: id,
+              titulo: "Resposta da empresa recebida",
+              mensagem: `A empresa atualizou a resposta da reclamação ${reclamacao.numeroReclamacao || id}.`,
+            },
+          })
+        }
+      }
+      return updated
     })
 
     return NextResponse.json({ reclamacao: updatedReclamacao })

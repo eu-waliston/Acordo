@@ -9,6 +9,9 @@
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "db:generate": "prisma generate",
+    "db:migrate": "prisma migrate deploy",
+    "db:migrate:dev": "prisma migrate dev",
+    "test:integration:db": "node scripts/test-db-integration.mjs",
     "db:validate": "prisma validate",
     "admin:create": "node scripts/create-admin.mjs"
   },
