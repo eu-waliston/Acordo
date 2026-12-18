@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/dropdown-menu"
 import { Sheet, SheetContent, SheetTrigger } from "@/components/ui/sheet"
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar"
+import { BrandLogo } from "@/components/brand-logo"
 
 interface DashboardLayoutProps {
   children: React.ReactNode
@@ -61,7 +62,7 @@ export function DashboardLayout({ children, userType }: DashboardLayoutProps) {
       <div className="hidden md:flex md:w-64 md:flex-col md:fixed md:inset-y-0">
         <div className="flex flex-col flex-grow pt-5 bg-white dark:bg-gray-800 overflow-y-auto border-r border-gray-200 dark:border-gray-700">
           <div className="flex items-center flex-shrink-0 px-4">
-            <h1 className="text-xl font-bold">ConciliaBets</h1>
+            <BrandLogo width={148} height={48} className="h-10 w-auto" />
           </div>
           <div className="mt-5 flex-grow flex flex-col">
             <nav className="flex-1 px-2 pb-4 space-y-1">
