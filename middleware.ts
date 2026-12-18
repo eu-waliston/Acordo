@@ -6,6 +6,7 @@ const protectedAreas = [
   { prefix: "/operador", role: "OPERATOR", login: "/operador/login" },
   { prefix: "/dashboard/admin", role: "ADMIN", login: "/admin/login" },
   { prefix: "/dashboard/operador", role: "OPERATOR", login: "/operador/login" },
+  { prefix: "/dashboard/operator", role: "OPERATOR", login: "/operador/login" },
   { prefix: "/dashboard/bettor", role: "BETTOR", login: "/login?role=bettor" },
   { prefix: "/api/admin", role: "ADMIN", login: null },
   { prefix: "/api/operador", role: "OPERATOR", login: null },
