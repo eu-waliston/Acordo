@@ -36,7 +36,7 @@ export default function OperadorDashboardPage() {
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/operador/login")
-    if (status === "authenticated" && session.user.role !== "OPERATOR") router.replace("/")
+    if (status === "authenticated" && session?.user.role !== "OPERATOR") router.replace("/")
   }, [status, session, router])
 
   const load = useCallback(async () => {
