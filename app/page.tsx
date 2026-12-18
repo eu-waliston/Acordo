@@ -38,21 +38,13 @@ export default function Home() {
       <section className="relative py-20 md:py-28 overflow-hidden">
         <div className="container mx-auto px-4 text-center relative z-10">
           <div className="flex justify-center mb-8 animate-float">
-            <img
-              src="https://iili.io/FFd5Yhl.png"
-              alt="ConciliaBets Logo"
-              width={64}
-              height={64}
-              className="h-auto w-auto max-w-[20%]"
-            />
+            <BrandLogo width={240} height={88} className="h-20 w-auto" />
           </div>
           <h1 className="text-4xl md:text-6xl font-bold mb-6 text-brand-teal-dark">
-            Conciliação e mediação entre Bets e Apostadores
+            Mediação de conflitos entre consumidores e empresas
           </h1>
           <p className="text-xl text-gray-600 mb-10 max-w-3xl mx-auto">
-            Acesse e concilie agora mesmo! A plataforma que conecta apostadores
-            e operadores para resolver disputas de forma justa, transparente e
-            eficiente.
+            Uma plataforma independente para registrar reclamações, acompanhar cada etapa e construir soluções mais justas e transparentes.
           </p>
           <div className="flex flex-col sm:flex-row gap-6 justify-center">
             <Button
@@ -117,8 +109,7 @@ export default function Home() {
                 Especialistas no Assunto
               </h3>
               <p className="text-gray-600 text-center">
-                Nossa equipe é composta por especialistas em apostas esportivas
-                e resolução de conflitos.
+                Nossa plataforma organiza o diálogo entre consumidores e empresas, com acompanhamento claro de cada solicitação.
               </p>
             </div>
           </div>
@@ -134,13 +125,13 @@ export default function Home() {
           <div className="grid md:grid-cols-4 gap-6">
             {[1, 2, 3, 4].map((step, i) => {
               const titles = [
-                "Registre sua Disputa",
+                "Registre sua Reclamação",
                 "Envie Documentos",
                 "Análise Especializada",
                 "Resolução Final",
               ];
               const descriptions = [
-                "Preencha o formulário com todos os detalhes da sua disputa.",
+                "Descreva o problema e informe a empresa envolvida.",
                 "Anexe comprovantes e evidências que suportem seu caso.",
                 "Nossa equipe analisa cuidadosamente todos os aspectos da disputa.",
                 "Receba uma decisão justa e transparente em tempo recorde.",
@@ -200,7 +191,7 @@ export default function Home() {
               className="gap-2 text-xl py-8 px-10 h-auto bg-brand-gold hover:bg-brand-gold-dark transition-all duration-300 shadow-lg hover:shadow-xl"
             >
               <Link href="/registrar-disputa/apostador">
-                Registrar como Apostador <ArrowRight size={20} />
+                Registrar reclamação <ArrowRight size={20} />
               </Link>
             </Button>
             <Button
@@ -223,13 +214,7 @@ export default function Home() {
           <div className="grid md:grid-cols-4 gap-8">
             <div>
               <div className="mb-4">
-                <img
-                  src="https://iili.io/FFd5Yhl.png"
-                  alt="ConciliaBets Logo"
-                  width={90}
-                  height={90}
-                  className="h-auto w-auto max-w-[50%]"
-                />
+                <BrandLogo width={240} height={88} className="h-20 w-auto" />
               </div>
               <p className="text-sm text-white/80">
                 Conflitos resolvidos. Relações equilibradas. Uma plataforma para aproximar pessoas e empresas.
