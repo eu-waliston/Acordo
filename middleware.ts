@@ -65,6 +65,8 @@ export const config = {
     "/operador/:path*",
     "/dashboard/admin/:path*",
     "/dashboard/operador/:path*",
+    "/dashboard/operator/:path*",
+    "/dashboard/bettor/:path*",
     "/api/admin/:path*",
     "/api/operador/:path*",
   ],
