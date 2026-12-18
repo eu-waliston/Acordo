@@ -32,7 +32,6 @@ model Bettor {
   id        String    @id @default(cuid())
   userId    String    @unique
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  disputes  Dispute[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 }
@@ -43,7 +42,6 @@ model Operator {
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   companyName String
   reclamacoes Reclamacao[]
-  disputes    Dispute[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
 }
@@ -60,21 +58,4 @@ model Reclamacao {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   detalhes         Json?
-}
-
-model Dispute {
-  id                    String   @id @default(cuid())
-  judicialProcessNumber String?
-  status                String   @default("PENDING")
-  bettorId              String?
-  bettor                Bettor?  @relation(fields: [bettorId], references: [id], onDelete: SetNull)
-  operatorId            String?
-  operator              Operator? @relation(fields: [operatorId], references: [id], onDelete: SetNull)
-  createdAt             DateTime @default(now())
-  updatedAt             DateTime @updatedAt
-
-  @@index([status])
-  @@index([createdAt])
-  @@index([bettorId])
-  @@index([operatorId])
 }
