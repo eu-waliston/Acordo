@@ -32,6 +32,7 @@ model Bettor {
   id        String    @id @default(cuid())
   userId    String    @unique
   user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reclamacoes Reclamacao[]
   createdAt DateTime  @default(now())
   updatedAt DateTime  @updatedAt
 }
@@ -55,7 +56,13 @@ model Reclamacao {
   valorAutorizado  Float?
   operadorId       String?
   operador         Operator? @relation(fields: [operadorId], references: [id])
+  bettorId         String?
+  bettor           Bettor?   @relation(fields: [bettorId], references: [id], onDelete: SetNull)
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   detalhes         Json?
+
+  @@index([bettorId])
+  @@index([operadorId])
+  @@index([status])
 }
