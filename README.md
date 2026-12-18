@@ -88,3 +88,12 @@ Plataforma de registro e acompanhamento de reclamações e solicitações de con
 ## Estado da recuperação
 
 A recuperação técnica está em andamento. As alterações atuais corrigem autenticação, autorização por perfil, persistência inicial de reclamações e inconsistências do Prisma. Antes de produção ainda são necessários testes automatizados, revisão de uploads e e-mails, auditoria LGPD, rate limiting, migrações versionadas e validação em ambiente com banco real.
+
+
+## Escopo funcional desta recuperação
+
+Nesta etapa estão ativos os fluxos de cadastro/login, registro de reclamações, histórico do apostador, painel administrativo e acompanhamento do operador quando a reclamação está vinculada à empresa.
+
+Foram removidos módulos que eram apenas demonstrações ou não possuíam persistência/API funcional: fluxo antigo de disputas/documentos/mensagens, envio de e-mail mock e telas de configurações que apenas simulavam salvamento. Upload de evidências, notificações por e-mail, chat e aprovação/verificação de operadores devem voltar em etapas próprias, com armazenamento, autorização e auditoria reais.
+
+Operadores podem se cadastrar, mas a identidade e a legitimidade da empresa ainda precisam de um processo administrativo de verificação antes de abrir o sistema ao público.
