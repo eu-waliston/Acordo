@@ -32,9 +32,13 @@ export const authOptions: NextAuthOptions = {
           include: { operator: true },
         })
 
-        if (!user || !user.isActive || !user.hashedPassword || user.role !== role) {
+        if (!user || !user.isActive || !user.hashedPassword) {
           return null
         }
+
+        // Contas legadas sem perfil explícito passam a usar o perfil de apostador.
+        const effectiveRole = user.role === "USER" ? "BETTOR" : user.role
+        if (effectiveRole !== role) return null
 
         const passwordMatches = await compare(password, user.hashedPassword)
         if (!passwordMatches) return null
@@ -43,7 +47,7 @@ export const authOptions: NextAuthOptions = {
           id: user.id,
           email: user.email,
           name: user.name,
-          role: user.role,
+          role: effectiveRole,
           operatorId: user.operator?.id,
         }
       },
