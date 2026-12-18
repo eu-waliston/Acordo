@@ -8,8 +8,20 @@ export async function GET(request: Request) {
     return NextResponse.json({ message: "Não autorizado." }, { status: 401 })
   }
 
+  const retentionDays = Number(process.env.EVIDENCE_RETENTION_DAYS || "")
+  if (!Number.isInteger(retentionDays) || retentionDays < 1 || retentionDays > 36500) {
+    return NextResponse.json({ policyConfigured: false, scanned: 0, purged: 0 })
+  }
+  const now = new Date()
+  const legacyCutoff = new Date(now.getTime() - retentionDays * 24 * 60 * 60 * 1000)
   const expired = await db.reclamacaoAnexo.findMany({
-    where: { status: "ACTIVE", retentionUntil: { lte: new Date() } },
+    where: {
+      status: "ACTIVE",
+      OR: [
+        { retentionUntil: { lte: now } },
+        { retentionUntil: null, createdAt: { lte: legacyCutoff } },
+      ],
+    },
     select: { id: true, objectKey: true, reclamacaoId: true, sizeBytes: true },
     orderBy: { retentionUntil: "asc" },
     take: 100,
