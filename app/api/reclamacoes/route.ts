@@ -4,6 +4,7 @@ import { z } from "zod"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { enforceRateLimit } from "@/lib/rate-limit"
 
 const complaintSchema = z.object({
   nome: z.string().trim().min(3).max(120),
@@ -19,6 +20,9 @@ const complaintSchema = z.object({
 })
 
 export async function POST(request: Request) {
+  const ipLimit = await enforceRateLimit(request.headers, { scope: "complaint-create-ip", limit: 8, windowSeconds: 3600 })
+  if (ipLimit) return ipLimit
+
   try {
     const payload = complaintSchema.safeParse(await request.json())
     if (!payload.success) {
@@ -29,6 +33,9 @@ export async function POST(request: Request) {
     }
 
     const data = payload.data
+    const emailLimit = await enforceRateLimit(request.headers, { scope: "complaint-create-email", identity: data.email, limit: 4, windowSeconds: 86400 })
+    if (emailLimit) return emailLimit
+
     const session = await getServerSession(authOptions)
     const bettor = session?.user?.role === "BETTOR" && session.user.id
       ? await db.bettor.findUnique({ where: { userId: session.user.id }, select: { id: true } })
