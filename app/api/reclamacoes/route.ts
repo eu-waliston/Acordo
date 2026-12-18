@@ -34,11 +34,12 @@ export async function POST(request: Request) {
       ? await db.bettor.findUnique({ where: { userId: session.user.id }, select: { id: true } })
       : null
     const operator = await db.operator.findFirst({
-      where: { companyName: { equals: data.bookmaker, mode: "insensitive" } },
+      where: { companyName: { equals: data.bookmaker, mode: "insensitive" }, verificationStatus: "VERIFIED" },
       select: { id: true },
     })
 
-    const reclamacao = await db.reclamacao.create({
+    const reclamacao = await db.$transaction(async (tx) => {
+      const created = await tx.reclamacao.create({
       data: {
         numeroReclamacao: `CB-${randomUUID().slice(0, 8).toUpperCase()}`,
         status: "Em andamento",
@@ -60,6 +61,36 @@ export async function POST(request: Request) {
         },
       },
       select: { id: true, numeroReclamacao: true, status: true, createdAt: true },
+      })
+
+      await tx.reclamacaoMovimentacao.create({
+        data: {
+          reclamacaoId: created.id,
+          autorId: session?.user?.id || null,
+          tipo: "CREATED",
+          statusNovo: created.status,
+          descricao: "Reclamação registrada na plataforma.",
+        },
+      })
+
+      const recipients = new Set<string>()
+      if (bettor?.id && session?.user?.id) recipients.add(session.user.id)
+      if (operator?.id) {
+        const operatorUser = await tx.operator.findUnique({ where: { id: operator.id }, select: { userId: true } })
+        if (operatorUser?.userId) recipients.add(operatorUser.userId)
+      }
+      if (recipients.size) {
+        await tx.notificacao.createMany({
+          data: [...recipients].map((userId) => ({
+            userId,
+            reclamacaoId: created.id,
+            titulo: "Reclamação registrada",
+            mensagem: `A reclamação ${created.numeroReclamacao || created.id} foi registrada com sucesso.`,
+          })),
+        })
+      }
+
+      return created
     })
 
     return NextResponse.json(
