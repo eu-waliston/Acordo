@@ -106,6 +106,7 @@ export async function GET(req: Request) {
       status: reclamacao.status,
       valorEstimado: reclamacao.valorEstimado,
       valorAutorizado: reclamacao.valorAutorizado,
+      detalhes: reclamacao.detalhes,
       operador: reclamacao.operador
         ? {
             id: reclamacao.operador.id,
