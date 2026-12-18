@@ -30,11 +30,11 @@ export default function BettorDashboardPage() {
 
   useEffect(() => {
     if (status === "unauthenticated") router.replace("/login?role=bettor")
-    if (status === "authenticated" && session.user.role !== "BETTOR") router.replace("/dashboard")
+    if (status === "authenticated" && session?.user.role !== "BETTOR") router.replace("/dashboard")
   }, [status, session, router])
 
   useEffect(() => {
-    if (status !== "authenticated" || session.user.role !== "BETTOR") return
+    if (status !== "authenticated" || !session || session.user.role !== "BETTOR") return
     let active = true
 
     fetch("/api/user/reclamacoes", { cache: "no-store" })
