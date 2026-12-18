@@ -22,7 +22,7 @@ A plataforma está em recuperação e evolução. O escopo atual prioriza uma ba
 - Acompanhamento de reclamações associadas à empresa do operador.
 - Persistência dos dados em PostgreSQL.
 
-**Em desenvolvimento / etapas futuras:** verificação da legitimidade de operadores, envio de evidências, notificações por e-mail, chat e trilha completa de auditoria da mediação. Esses recursos não devem ser considerados disponíveis nesta etapa.
+**Em desenvolvimento / etapas futuras:** verificação documental da legitimidade dos operadores, notificações por e-mail e chat. O fluxo de evidências privadas está sendo introduzido nesta etapa; sua utilização em produção depende da configuração do bucket e das variáveis de ambiente descritas abaixo.
 
 ## Tecnologias
 
