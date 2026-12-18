@@ -25,9 +25,26 @@ export async function GET(req: Request) {
     const reclamacoes = await db.reclamacao.findMany({
       where: { operadorId: user.operator.id },
       orderBy: { createdAt: "desc" },
+      select: {
+        id: true,
+        numeroReclamacao: true,
+        orgao: true,
+        status: true,
+        valorEstimado: true,
+        valorAutorizado: true,
+        createdAt: true,
+        detalhes: true,
+      },
     })
 
-    return NextResponse.json({ reclamacoes })
+    const safeReclamacoes = reclamacoes.map((reclamacao) => {
+      const detalhes = reclamacao.detalhes && typeof reclamacao.detalhes === "object" && !Array.isArray(reclamacao.detalhes)
+        ? { ...reclamacao.detalhes, cpf: undefined }
+        : reclamacao.detalhes
+      return { ...reclamacao, detalhes }
+    })
+
+    return NextResponse.json({ reclamacoes: safeReclamacoes })
   } catch (error) {
     console.error("Erro ao buscar reclamações:", error)
     return NextResponse.json({ message: "Erro interno do servidor" }, { status: 500 })
