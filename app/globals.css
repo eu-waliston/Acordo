@@ -13,7 +13,7 @@
     --popover: 0 0% 100%;
     --popover-foreground: 222.2 84% 4.9%;
 
-    --primary: 187 100% 24%;
+    --primary: 184 86% 25%;
     --primary-foreground: 210 40% 98%;
 
     --secondary: 210 40% 96.1%;
@@ -30,9 +30,13 @@
 
     --border: 214.3 31.8% 91.4%;
     --input: 214.3 31.8% 91.4%;
-    --ring: 187 100% 24%;
+    --ring: 184 86% 25%;
 
-    --radius: 0.5rem;
+    --radius: 0.75rem;
+
+    /* Acordo brand tokens: teal trust, warm gold accent. */
+    --brand-teal: 184 86% 25%;
+    --brand-gold: 42 88% 69%;
   }
 
   .dark {
