@@ -26,6 +26,9 @@ export async function PATCH(req: Request, { params }: { params: Promise<{ id: st
     if (!user || !user.operator || user.role !== "OPERATOR") {
       return NextResponse.json({ message: "Acesso negado" }, { status: 403 })
     }
+    if (user.operator.verificationStatus !== "VERIFIED") {
+      return NextResponse.json({ message: "Sua empresa ainda não foi verificada pela equipe da Acordo." }, { status: 403 })
+    }
 
     const body = await req.json()
     const { valorAutorizado } = updateSchema.parse(body)
