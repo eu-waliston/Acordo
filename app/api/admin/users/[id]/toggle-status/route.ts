@@ -3,15 +3,15 @@ import { getServerSession } from "next-auth"
 import { authOptions } from "@/app/api/auth/[...nextauth]/route"
 import { db } from "@/lib/prisma"
 
-export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+export async function PATCH(request: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id: userId } = await params
     const session = await getServerSession(authOptions)
 
     if (!session?.user?.id || session.user.role !== "ADMIN") {
       return NextResponse.json({ error: "Não autorizado" }, { status: 401 })
     }
 
-    const userId = params.id
     const body = await request.json()
     const { isActive } = body
 
