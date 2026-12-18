@@ -50,7 +50,7 @@ export async function DELETE(_request: Request, { params }: RouteContext) {
     await db.$transaction(async (tx) => {
       await tx.reclamacaoAnexo.update({
         where: { id: anexo.id },
-        data: { status: "DELETED", deletedAt: new Date(), objectKey: `deleted/${anexo.id}/${Date.now()}` },
+        data: { status: "DELETED", deletedAt: new Date(), objectKey: `deleted/${anexo.id}/${Date.now()}`, originalName: "evidencia-excluida", uploadedById: null },
       })
       await tx.auditLog.create({
         data: {
