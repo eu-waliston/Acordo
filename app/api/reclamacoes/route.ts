@@ -1,6 +1,8 @@
 import { randomUUID } from "node:crypto"
 import { NextResponse } from "next/server"
 import { z } from "zod"
+import { getServerSession } from "next-auth"
+import { authOptions } from "@/app/api/auth/[...nextauth]/route"
 import { db } from "@/lib/db"
 
 const complaintSchema = z.object({
@@ -27,6 +29,10 @@ export async function POST(request: Request) {
     }
 
     const data = payload.data
+    const session = await getServerSession(authOptions)
+    const bettor = session?.user?.role === "BETTOR" && session.user.id
+      ? await db.bettor.findUnique({ where: { userId: session.user.id }, select: { id: true } })
+      : null
     const operator = await db.operator.findFirst({
       where: { companyName: { equals: data.bookmaker, mode: "insensitive" } },
       select: { id: true },
@@ -37,6 +43,7 @@ export async function POST(request: Request) {
         numeroReclamacao: `CB-${randomUUID().slice(0, 8).toUpperCase()}`,
         status: "Em andamento",
         operadorId: operator?.id,
+        bettorId: bettor?.id,
         detalhes: {
           nome: data.nome,
           email: data.email.toLowerCase(),
