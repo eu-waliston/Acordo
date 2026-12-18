@@ -47,6 +47,9 @@ Plataforma de registro e acompanhamento de reclamações e solicitações de con
 5. Crie ou atualize a conta administrativa. Defina temporariamente `ADMIN_EMAIL`, `ADMIN_PASSWORD` (mínimo de 12 caracteres) e, opcionalmente, `ADMIN_NAME` no ambiente:
 
    ```bash
+   set -a
+   . ./.env
+   set +a
    pnpm admin:create
    ```
 
