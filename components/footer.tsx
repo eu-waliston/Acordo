@@ -6,9 +6,9 @@ export function Footer() {
       <div className="container mx-auto px-4">
         <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
           <div>
-            <h2 className="text-xl font-bold mb-4">ConciliaBets</h2>
+            <h2 className="text-xl font-bold mb-4">Acordo</h2>
             <p className="text-slate-400">
-              A melhor plataforma de resolução de disputas para apostas esportivas do Brasil.
+              Conflitos resolvidos. Relações equilibradas. Uma plataforma para aproximar consumidores e empresas.
             </p>
           </div>
 
@@ -72,7 +72,7 @@ export function Footer() {
         </div>
 
         <div className="border-t border-slate-800 mt-8 pt-8 text-center text-slate-400">
-          © {new Date().getFullYear()} ConciliaBets. Todos os direitos reservados.
+          © {new Date().getFullYear()} Acordo. Todos os direitos reservados.
         </div>
       </div>
     </footer>
