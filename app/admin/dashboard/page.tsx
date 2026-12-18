@@ -11,9 +11,9 @@ import { AdminReclamacoesList } from "@/components/admin/admin-reclamacoes-list"
 
 type Stats = {
   totalUsers: number
-  totalDisputes: number
-  pendingDisputes: number
-  resolvedDisputes: number
+  totalComplaints: number
+  pendingComplaints: number
+  resolvedComplaints: number
 }
 
 export default function AdminDashboardPage() {
@@ -62,9 +62,9 @@ export default function AdminDashboardPage() {
       <div className="container mx-auto space-y-6 px-4 py-8">
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
           <Card><CardHeader className="pb-2"><CardDescription>Usuários</CardDescription><CardTitle>{stats?.totalUsers ?? "—"}</CardTitle></CardHeader></Card>
-          <Card><CardHeader className="pb-2"><CardDescription>Disputas</CardDescription><CardTitle>{stats?.totalDisputes ?? "—"}</CardTitle></CardHeader></Card>
-          <Card><CardHeader className="pb-2"><CardDescription>Pendentes</CardDescription><CardTitle>{stats?.pendingDisputes ?? "—"}</CardTitle></CardHeader></Card>
-          <Card><CardHeader className="pb-2"><CardDescription>Resolvidas</CardDescription><CardTitle>{stats?.resolvedDisputes ?? "—"}</CardTitle></CardHeader></Card>
+          <Card><CardHeader className="pb-2"><CardDescription>Reclamações</CardDescription><CardTitle>{stats?.totalComplaints ?? "—"}</CardTitle></CardHeader></Card>
+          <Card><CardHeader className="pb-2"><CardDescription>Pendentes</CardDescription><CardTitle>{stats?.pendingComplaints ?? "—"}</CardTitle></CardHeader></Card>
+          <Card><CardHeader className="pb-2"><CardDescription>Resolvidas</CardDescription><CardTitle>{stats?.resolvedComplaints ?? "—"}</CardTitle></CardHeader></Card>
         </div>
 
         <Tabs defaultValue="reclamacoes" className="space-y-5">
