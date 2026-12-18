@@ -28,6 +28,9 @@ export async function POST(request: Request, { params }: RouteContext) {
   const userLimit = await enforceRateLimit(request.headers, { scope: "evidence-upload-user", identity: access.user.id, limit: 20, windowSeconds: 3600 })
   if (userLimit) return userLimit
 
+  const activeCount = await db.reclamacaoAnexo.count({ where: { reclamacaoId: id, status: "ACTIVE" } })
+  if (activeCount >= 10) return NextResponse.json({ message: "Esta reclamação já atingiu o limite de 10 evidências ativas." }, { status: 409 })
+
   const form = await request.formData().catch(() => null)
   const file = form?.get("file")
   if (!(file instanceof File)) return NextResponse.json({ message: "Envie um arquivo no campo file." }, { status: 400 })
