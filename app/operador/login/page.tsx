@@ -2,7 +2,7 @@
 
 import { useState } from "react"
 import { signIn } from "next-auth/react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { z } from "zod"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -24,7 +24,6 @@ type LoginValues = z.infer<typeof loginSchema>
 
 export default function OperadorLoginPage() {
   const router = useRouter()
-  const searchParams = useSearchParams()
   const [isLoading, setIsLoading] = useState(false)
 
   const form = useForm<LoginValues>({
@@ -51,8 +50,7 @@ export default function OperadorLoginPage() {
       return
     }
 
-    const callbackUrl = searchParams.get("callbackUrl")
-    router.replace(callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/operador/dashboard")
+    router.replace("/operador/dashboard")
     router.refresh()
   }
 
