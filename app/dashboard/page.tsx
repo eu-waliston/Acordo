@@ -13,7 +13,7 @@ export default function DashboardRedirect() {
       router.replace("/login")
       return
     }
-    if (status !== "authenticated") return
+    if (status !== "authenticated" || !session) return
 
     const destinations: Record<string, string> = {
       ADMIN: "/admin/dashboard",
