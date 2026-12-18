@@ -1,27 +1,53 @@
-# ConciliaBets
+# Acordo
 
-Plataforma de registro e acompanhamento de reclamações e solicitações de conciliação entre apostadores e operadores.
+**Conflitos resolvidos. Relações equilibradas.**
 
-## Stack
+A Acordo é uma plataforma digital de registro, acompanhamento e mediação de reclamações entre consumidores e empresas. O projeto começa pelo segmento de apostas esportivas, conectando apostadores, operadores e administradores em um fluxo centralizado e rastreável.
 
-- Next.js 15 / React 18
-- TypeScript
-- PostgreSQL
-- Prisma ORM
-- NextAuth Credentials (JWT sessions)
-- Tailwind CSS, Radix UI e shadcn/ui
+> O objetivo é tornar a resolução de conflitos mais organizada, transparente e acessível.
+
+## Visão do produto
+
+A Acordo busca oferecer um espaço neutro para que uma reclamação seja registrada, encaminhada à empresa responsável e acompanhada durante seu tratamento.
+
+A plataforma está em recuperação e evolução. O escopo atual prioriza uma base funcional e segura de autenticação, autorização e persistência, antes da reintrodução de recursos mais complexos.
+
+## Funcionalidades atuais
+
+- Cadastro e autenticação de usuários.
+- Perfis separados para apostadores, operadores e administradores.
+- Registro de reclamações.
+- Histórico de reclamações do apostador.
+- Painel administrativo para gerenciamento de reclamações e operadores.
+- Acompanhamento de reclamações associadas à empresa do operador.
+- Persistência dos dados em PostgreSQL.
+
+**Em desenvolvimento / etapas futuras:** verificação da legitimidade de operadores, envio de evidências, notificações por e-mail, chat e trilha completa de auditoria da mediação. Esses recursos não devem ser considerados disponíveis nesta etapa.
+
+## Tecnologias
+
+- **Frontend:** Next.js 15, React 18 e TypeScript
+- **Estilização e componentes:** Tailwind CSS, Radix UI e shadcn/ui
+- **Backend:** Next.js Route Handlers
+- **Banco de dados:** PostgreSQL
+- **ORM:** Prisma
+- **Autenticação:** NextAuth
+- **Validação:** Zod
+- **Formulários:** React Hook Form
 
 ## Requisitos
 
-- Node.js 20+
+- Node.js 20 ou superior
 - pnpm
-- PostgreSQL 14+
+- PostgreSQL 14 ou superior
 
-## Configuração local
+## Executando localmente
 
-1. Instale as dependências:
+1. Clone o repositório e instale as dependências:
 
    ```bash
+   git clone https://github.com/eu-waliston/ConciliaBets.git
+   cd ConciliaBets
    pnpm install
    ```
 
@@ -31,20 +57,20 @@ Plataforma de registro e acompanhamento de reclamações e solicitações de con
    cp .env.example .env
    ```
 
-3. Configure `DATABASE_URL`, `DIRECT_URL`, `NEXTAUTH_URL` e `NEXTAUTH_SECRET`. Gere um segredo com:
+3. Configure no `.env` as variáveis `DATABASE_URL`, `DIRECT_URL`, `NEXTAUTH_URL` e `NEXTAUTH_SECRET`. Gere um segredo com:
 
    ```bash
    openssl rand -base64 32
    ```
 
-4. Sincronize o schema com o banco. Faça backup antes de executar em qualquer banco que já contenha dados:
+4. Sincronize o schema com o banco. **Faça backup antes de executar em um banco que já contenha dados.**
 
    ```bash
    pnpm prisma db push
    pnpm prisma generate
    ```
 
-5. Crie ou atualize a conta administrativa. Defina temporariamente `ADMIN_EMAIL`, `ADMIN_PASSWORD` (mínimo de 12 caracteres) e, opcionalmente, `ADMIN_NAME` no ambiente:
+5. Configure temporariamente `ADMIN_EMAIL`, `ADMIN_PASSWORD` (mínimo de 12 caracteres) e, opcionalmente, `ADMIN_NAME` no ambiente. Depois, crie a conta administrativa:
 
    ```bash
    set -a
@@ -53,47 +79,43 @@ Plataforma de registro e acompanhamento de reclamações e solicitações de con
    pnpm admin:create
    ```
 
-6. Inicie o ambiente:
+6. Inicie o servidor de desenvolvimento:
 
    ```bash
    pnpm dev
    ```
 
-## Comandos
+A aplicação ficará disponível em [http://localhost:3000](http://localhost:3000).
 
-| Comando | Finalidade |
+## Scripts
+
+| Comando | Descrição |
 | --- | --- |
-| `pnpm dev` | Desenvolvimento |
-| `pnpm build` | Gera o Prisma Client e compila o Next.js |
-| `pnpm start` | Executa a versão compilada |
-| `pnpm lint` | Executa o ESLint do Next.js |
+| `pnpm dev` | Inicia o ambiente de desenvolvimento |
+| `pnpm build` | Gera o Prisma Client e compila a aplicação |
+| `pnpm start` | Inicia a aplicação compilada |
+| `pnpm lint` | Executa o ESLint |
 | `pnpm typecheck` | Verifica os tipos TypeScript |
 | `pnpm db:validate` | Valida o schema Prisma |
-| `pnpm admin:create` | Provisiona a conta administrativa |
+| `pnpm admin:create` | Cria ou atualiza a conta administrativa |
 
-## Perfis
+## Perfis de acesso
 
-- **Apostador:** cadastro, login e registro de reclamações.
-- **Operador:** cadastro, login e acompanhamento das reclamações associadas à empresa.
-- **Administrador:** gerenciamento de reclamações e operadores.
+| Perfil | Responsabilidade |
+| --- | --- |
+| **Apostador** | Criar conta, registrar reclamações e acompanhar seu histórico |
+| **Operador** | Acompanhar reclamações associadas à sua empresa |
+| **Administrador** | Gerenciar reclamações e operadores |
 
-## Segurança
+As permissões são verificadas no servidor. A interface não é considerada uma barreira de segurança.
 
-- Não armazene credenciais no frontend nem em arquivos versionados.
-- Use HTTPS e segredos fortes em produção.
-- Faça backup do PostgreSQL antes de alterações de schema.
-- Cadastros públicos nunca podem escolher o próprio perfil administrativo.
-- A autorização é validada no servidor; esconder links na interface não é controle de acesso.
+## Segurança e estágio do projeto
 
-## Estado da recuperação
+A recuperação atual corrige a autenticação, a autorização por perfil, a persistência inicial das reclamações e inconsistências do Prisma. Ainda são necessários testes automatizados e de integração com PostgreSQL real, migrações versionadas, rate limiting, revisão de segurança, auditoria LGPD e validação operacional antes de qualquer lançamento público.
 
-A recuperação técnica está em andamento. As alterações atuais corrigem autenticação, autorização por perfil, persistência inicial de reclamações e inconsistências do Prisma. Antes de produção ainda são necessários testes automatizados, revisão de uploads e e-mails, auditoria LGPD, rate limiting, migrações versionadas e validação em ambiente com banco real.
+Operadores ainda precisam passar por um processo de verificação da identidade e legitimidade da empresa. Não utilize dados reais ou credenciais de produção em ambientes de teste.
 
+## Identidade
 
-## Escopo funcional desta recuperação
-
-Nesta etapa estão ativos os fluxos de cadastro/login, registro de reclamações, histórico do apostador, painel administrativo e acompanhamento do operador quando a reclamação está vinculada à empresa.
-
-Foram removidos módulos que eram apenas demonstrações ou não possuíam persistência/API funcional: fluxo antigo de disputas/documentos/mensagens, envio de e-mail mock e telas de configurações que apenas simulavam salvamento. Upload de evidências, notificações por e-mail, chat e aprovação/verificação de operadores devem voltar em etapas próprias, com armazenamento, autorização e auditoria reais.
-
-Operadores podem se cadastrar, mas a identidade e a legitimidade da empresa ainda precisam de um processo administrativo de verificação antes de abrir o sistema ao público.
+**Acordo**  
+*Conflitos resolvidos. Relações equilibradas.*
