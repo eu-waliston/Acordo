@@ -222,14 +222,14 @@ export async function authorizeComplaintAccess(complaintId: string) {
 
   const complaint = await db.reclamacao.findUnique({
     where: { id: complaintId },
-    select: { id: true, bettor: { select: { userId: true } }, operador: { select: { userId: true } } },
+    select: { id: true, bettor: { select: { userId: true } }, operador: { select: { userId: true, verificationStatus: true } } },
   })
   if (!complaint) return { response: NextResponse.json({ message: "Reclamação não encontrada." }, { status: 404 }) }
 
   const effectiveRole = user.role === "USER" ? "BETTOR" : user.role
   const allowed = effectiveRole === "ADMIN"
     || (effectiveRole === "BETTOR" && complaint.bettor?.userId === user.id)
-    || (effectiveRole === "OPERATOR" && complaint.operador?.userId === user.id)
+    || (effectiveRole === "OPERATOR" && complaint.operador?.userId === user.id && complaint.operador.verificationStatus === "VERIFIED")
   if (!allowed) return { response: NextResponse.json({ message: "Você não tem acesso a esta reclamação." }, { status: 403 }) }
 
   return { user, complaint }
