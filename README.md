@@ -46,8 +46,8 @@ A plataforma está em recuperação e evolução. O escopo atual prioriza uma ba
 1. Clone o repositório e instale as dependências:
 
    ```bash
-   git clone https://github.com/eu-waliston/ConciliaBets.git
-   cd ConciliaBets
+   git clone https://github.com/eu-waliston/Acordo.git
+   cd Acordo
    pnpm install
    ```
 
@@ -57,35 +57,18 @@ A plataforma está em recuperação e evolução. O escopo atual prioriza uma ba
    cp .env.example .env
    ```
 
-3. Configure no `.env` as variáveis `DATABASE_URL`, `DIRECT_URL`, `NEXTAUTH_URL` e `NEXTAUTH_SECRET`. Gere um segredo com:
+3. Configure `DATABASE_URL`, `DIRECT_URL`, `NEXTAUTH_URL` e `NEXTAUTH_SECRET`. Gere segredos com `openssl rand -base64 32`.
 
-   ```bash
-   openssl rand -base64 32
-   ```
+4. Configure um bucket privado S3-compatible (Cloudflare R2 recomendado) e as variáveis `S3_ENDPOINT`, `S3_REGION`, `S3_BUCKET`, `S3_ACCESS_KEY_ID` e `S3_SECRET_ACCESS_KEY`. O bucket não pode ter acesso público. As credenciais ficam exclusivamente no servidor.
 
-4. Sincronize o schema com o banco. **Faça backup antes de executar em um banco que já contenha dados.**
+5. Execute as migrations e gere o Prisma Client:
 
    ```bash
    pnpm db:migrate
    pnpm prisma generate
    ```
 
-5. Configure temporariamente `ADMIN_EMAIL`, `ADMIN_PASSWORD` (mínimo de 12 caracteres) e, opcionalmente, `ADMIN_NAME` no ambiente. Depois, crie a conta administrativa:
-
-   ```bash
-   set -a
-   . ./.env
-   set +a
-   pnpm admin:create
-   ```
-
-6. Inicie o servidor de desenvolvimento:
-
-   ```bash
-   pnpm dev
-   ```
-
-A aplicação ficará disponível em [http://localhost:3000](http://localhost:3000).
+6. Inicie a aplicação com `pnpm dev`.
 
 ## Scripts
 
@@ -109,11 +92,30 @@ A aplicação ficará disponível em [http://localhost:3000](http://localhost:30
 
 As permissões são verificadas no servidor. A interface não é considerada uma barreira de segurança.
 
-## Segurança e estágio do projeto
+## Segurança, evidências e LGPD
 
-A recuperação atual corrige a autenticação, a autorização por perfil e a persistência inicial das reclamações. O banco agora possui migrações versionadas, trilha de movimentações, notificações internas e registros de auditoria. Ainda são necessários testes automatizados e de integração com PostgreSQL real, rate limiting, proteção contra abuso, revisão LGPD e validação operacional antes de qualquer lançamento público.
+Os anexos são armazenados em bucket privado S3-compatible. O servidor valida o conteúdo real (assinatura/magic bytes), não confia apenas na extensão ou no MIME declarado, limita o tamanho e gera chaves aleatórias. Nesta primeira versão são aceitos PDF, JPEG, PNG, WebP e texto UTF-8; formatos Office e arquivos compactados não são aceitos.
 
-Operadores começam com verificação pendente. A equipe administrativa pode marcar a empresa como em análise, verificada ou rejeitada. Apenas operadores verificados podem receber novas reclamações e responder às existentes. A verificação documental e a análise de legitimidade ainda exigem procedimento operacional definido.\n\n### Proteção contra abuso\n\nAs rotas de login, cadastro de apostadores, cadastro de operadores e criação de reclamações usam limites por endereço de origem e, quando aplicável, por e-mail. Os contadores são persistidos no PostgreSQL com atualização atômica. Configure `RATE_LIMIT_SECRET` com um segredo aleatório exclusivo em produção; na ausência dele, o sistema usa `NEXTAUTH_SECRET` como fallback. Respostas bloqueadas retornam HTTP 429 e o cabeçalho `Retry-After`.\n\nLimites iniciais: login (20 tentativas por IP e 5 por e-mail em 15 minutos); cadastro de apostador (5 por IP/hora e 3 por e-mail/dia); cadastro de operador (3 por IP/hora e 2 por e-mail/dia); reclamações (8 por IP/hora e 4 por e-mail/dia). Ajuste esses limites com base em telemetria real e mantenha o PostgreSQL disponível para que a proteção possa operar.\n\n### Migração de bancos existentes\n\nA migração `20261218030000_baseline` representa o schema anterior à adoção de migrations. Se o banco já foi criado com `prisma db push`, faça backup e marque somente a baseline como aplicada antes de executar as próximas migrações:\n\n```bash\npnpm prisma migrate resolve --applied 20261218030000_baseline\npnpm db:migrate\n```\n\nEm um banco vazio, use diretamente `pnpm db:migrate`. Para criar novas migrações durante o desenvolvimento, use `pnpm db:migrate:dev --name nome-da-migracao`. Não execute a baseline em um banco que já possui as tabelas.
+As rotas exigem sessão e verificam o vínculo do usuário com a reclamação: apostador titular, operador associado ou administrador. Downloads são entregues por URL assinada com validade de 60 segundos. Nenhuma URL pública ou chave de objeto é exposta na listagem.
+
+Uploads, downloads, exclusões e expurgos geram registros no AuditLog. A exclusão solicitada remove o objeto do storage e mantém apenas metadados mínimos de auditoria no banco. A política de retenção automática é configurável por `EVIDENCE_RETENTION_DAYS`; deixe-a vazia até definir prazo, base legal, necessidade de guarda e eventuais obrigações regulatórias com assessoria jurídica. O endpoint `/api/cron/purge-evidence` deve ser chamado diariamente com `Authorization: Bearer CRON_SECRET` para expurgar objetos vencidos. Configure `CRON_SECRET` e a agenda no provedor de deploy.
+
+**Importante:** a implementação não inclui antivírus ou análise de malware. Antes de aceitar arquivos de usuários em produção, recomenda-se integrar uma etapa de varredura e definir procedimento de resposta a arquivos suspeitos. O bucket deve permanecer privado e as credenciais devem ter apenas as permissões necessárias.
+
+## Proteção contra abuso
+
+As rotas de login, cadastro de apostadores, cadastro de operadores e criação de reclamações usam limites por endereço de origem e, quando aplicável, por e-mail. Os contadores são persistidos no PostgreSQL com atualização atômica. Configure `RATE_LIMIT_SECRET` com um segredo aleatório exclusivo em produção; na ausência dele, o sistema usa `NEXTAUTH_SECRET` como fallback. Respostas bloqueadas retornam HTTP 429 e o cabeçalho `Retry-After`.
+
+## Migração de bancos existentes
+
+A migração `20261218030000_baseline` representa o schema anterior à adoção de migrations. Se o banco já foi criado com `prisma db push`, faça backup e marque somente a baseline como aplicada antes de executar as próximas migrações:
+
+```bash
+pnpm prisma migrate resolve --applied 20261218030000_baseline
+pnpm db:migrate
+```
+
+Em um banco vazio, use diretamente `pnpm db:migrate`. Para criar novas migrações durante o desenvolvimento, use `pnpm db:migrate:dev --name nome-da-migracao`. Não execute a baseline em um banco que já possui as tabelas.
 
 ## Identidade
 
