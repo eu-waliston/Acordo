@@ -1,6 +1,5 @@
-import { DeleteObjectCommand } from "@aws-sdk/client-s3"
 import { NextResponse } from "next/server"
-import { getEvidenceStorage } from "@/lib/evidence"
+import { deleteEvidenceObject } from "@/lib/evidence"
 import { db } from "@/lib/db"
 
 export async function GET(request: Request) {
@@ -9,7 +8,6 @@ export async function GET(request: Request) {
     return NextResponse.json({ message: "Não autorizado." }, { status: 401 })
   }
 
-  const { client, bucket } = getEvidenceStorage()
   const expired = await db.reclamacaoAnexo.findMany({
     where: { status: "ACTIVE", retentionUntil: { lte: new Date() } },
     select: { id: true, objectKey: true, reclamacaoId: true, sizeBytes: true },
@@ -19,7 +17,7 @@ export async function GET(request: Request) {
   let purged = 0
   for (const anexo of expired) {
     try {
-      await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: anexo.objectKey }))
+      await deleteEvidenceObject(anexo.objectKey)
       await db.$transaction(async (tx) => {
         await tx.reclamacaoAnexo.update({
           where: { id: anexo.id },
