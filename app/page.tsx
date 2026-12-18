@@ -69,7 +69,7 @@ export default function Home() {
               size="lg"
               className="gap-2 text-xl py-8 px-10 h-auto border-brand-teal text-brand-teal hover:bg-brand-teal/10 transition-all duration-300"
             >
-              <Link href="/registrar-disputa/operador">
+              <Link href="/criar-conta-operador">
                 Sou Operador <ArrowRight size={20} />
               </Link>
             </Button>
@@ -208,7 +208,7 @@ export default function Home() {
               size="lg"
               className="gap-2 text-xl py-8 px-10 h-auto border-brand-gold text-brand-gold hover:bg-brand-gold/10 transition-all duration-300"
             >
-              <Link href="/registrar-disputa/operador">
+              <Link href="/criar-conta-operador">
                 Registrar como Operador <ArrowRight size={20} />
               </Link>
             </Button>

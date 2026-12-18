@@ -1,73 +1,51 @@
 import { NextResponse } from "next/server"
 import { hash } from "bcryptjs"
+import { z } from "zod"
 import { db } from "@/lib/db"
 
+const registerSchema = z.object({
+  name: z.string().trim().min(2).max(120),
+  email: z.string().trim().email().max(254),
+  password: z.string().min(8).max(128),
+  lgpdConsent: z.literal(true),
+})
+
 export async function POST(request: Request) {
+  const parsed = registerSchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) {
+    return NextResponse.json(
+      { message: "Dados inválidos. Confira os campos e aceite a política de privacidade.", errors: parsed.error.flatten() },
+      { status: 400 },
+    )
+  }
+
+  const { name, email, password } = parsed.data
+  const normalizedEmail = email.toLowerCase()
   try {
-    const body = await request.json()
-    const { name, email, password, role, lgpdConsent } = body
+    const existing = await db.user.findUnique({ where: { email: normalizedEmail }, select: { id: true } })
+    if (existing) return NextResponse.json({ message: "Este e-mail já está cadastrado." }, { status: 409 })
 
-    // Verificar se o email já está em uso
-    const existingUser = await db.user.findUnique({
-      where: {
-        email,
-      },
-    })
-
-    if (existingUser) {
-      return NextResponse.json({ message: "Email já está em uso" }, { status: 400 })
-    }
-
-    // Verificar se o consentimento LGPD foi fornecido
-    if (!lgpdConsent) {
-      return NextResponse.json(
-        { message: "É necessário aceitar a política de privacidade para criar uma conta" },
-        { status: 400 },
-      )
-    }
-
-    // Hash da senha
-    const hashedPassword = await hash(password, 10)
-
-    // Criar o usuário
+    const hashedPassword = await hash(password, 12)
     const user = await db.user.create({
       data: {
         name,
-        email,
+        email: normalizedEmail,
         hashedPassword,
-        role,
+        role: "BETTOR",
         lgpdConsent: true,
         lgpdConsentDate: new Date(),
         lgpdConsentVersion: "1.0",
+        bettor: { create: {} },
       },
+      select: { id: true, name: true, email: true, role: true },
     })
 
-    // Criar o perfil de apostador ou operador com base na função
-    if (role === "BETTOR") {
-      await db.bettor.create({
-        data: {
-          userId: user.id,
-        },
-      })
-    } else if (role === "OPERATOR") {
-      await db.operator.create({
-        data: {
-          userId: user.id,
-        },
-      })
-    }
-
-    return NextResponse.json({
-      message: "Usuário registrado com sucesso",
-      user: {
-        id: user.id,
-        name: user.name,
-        email: user.email,
-        role: user.role,
-      },
-    })
+    return NextResponse.json({ message: "Conta criada com sucesso.", user }, { status: 201 })
   } catch (error) {
-    console.error("Erro ao registrar usuário:", error)
-    return NextResponse.json({ message: "Erro ao registrar usuário" }, { status: 500 })
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return NextResponse.json({ message: "Este e-mail já está cadastrado." }, { status: 409 })
+    }
+    console.error("Falha ao cadastrar apostador:", error)
+    return NextResponse.json({ message: "Não foi possível criar sua conta." }, { status: 500 })
   }
 }

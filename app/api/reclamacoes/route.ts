@@ -1,0 +1,73 @@
+import { randomUUID } from "node:crypto"
+import { NextResponse } from "next/server"
+import { z } from "zod"
+import { getServerSession } from "next-auth"
+import { authOptions } from "@/lib/auth"
+import { db } from "@/lib/db"
+
+const complaintSchema = z.object({
+  nome: z.string().trim().min(3).max(120),
+  email: z.string().trim().email().max(254),
+  cpf: z.string().trim().max(14).optional(),
+  titulo: z.string().trim().min(5).max(160),
+  caseNumber: z.string().trim().max(80).optional(),
+  cidade: z.string().trim().min(2).max(100),
+  estado: z.string().trim().length(2),
+  descricao: z.string().trim().min(20).max(10000),
+  bookmaker: z.string().trim().min(2).max(160),
+  tipo: z.string().trim().min(1).max(100),
+})
+
+export async function POST(request: Request) {
+  try {
+    const payload = complaintSchema.safeParse(await request.json())
+    if (!payload.success) {
+      return NextResponse.json(
+        { message: "Confira os dados informados.", errors: payload.error.flatten() },
+        { status: 400 },
+      )
+    }
+
+    const data = payload.data
+    const session = await getServerSession(authOptions)
+    const bettor = session?.user?.role === "BETTOR" && session.user.id
+      ? await db.bettor.findUnique({ where: { userId: session.user.id }, select: { id: true } })
+      : null
+    const operator = await db.operator.findFirst({
+      where: { companyName: { equals: data.bookmaker, mode: "insensitive" } },
+      select: { id: true },
+    })
+
+    const reclamacao = await db.reclamacao.create({
+      data: {
+        numeroReclamacao: `CB-${randomUUID().slice(0, 8).toUpperCase()}`,
+        status: "Em andamento",
+        operadorId: operator?.id,
+        bettorId: bettor?.id,
+        detalhes: {
+          nome: data.nome,
+          email: data.email.toLowerCase(),
+          cpf: data.cpf || null,
+          titulo: data.titulo,
+          caseNumber: data.caseNumber || null,
+          cidade: data.cidade,
+          estado: data.estado,
+          descricao: data.descricao,
+          bookmaker: data.bookmaker,
+          tipo: data.tipo,
+          userType: "apostador",
+          notas: "",
+        },
+      },
+      select: { id: true, numeroReclamacao: true, status: true, createdAt: true },
+    })
+
+    return NextResponse.json(
+      { message: "Reclamação registrada com sucesso.", reclamacao },
+      { status: 201 },
+    )
+  } catch (error) {
+    console.error("Falha ao registrar reclamação:", error)
+    return NextResponse.json({ message: "Não foi possível registrar sua reclamação." }, { status: 500 })
+  }
+}

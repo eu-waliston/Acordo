@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
-import { authOptions } from "@/app/api/auth/[...nextauth]/route"
+import { authOptions } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { z } from "zod"
 
@@ -8,8 +8,9 @@ const updateSchema = z.object({
   valorAutorizado: z.number().nullable(),
 })
 
-export async function PATCH(req: Request, { params }: { params: { id: string } }) {
+export async function PATCH(req: Request, { params }: { params: Promise<{ id: string }> }) {
   try {
+    const { id } = await params
     const session = await getServerSession(authOptions)
 
     if (!session || !session.user) {
@@ -31,7 +32,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
     // Verificar se a reclamação existe e pertence ao operador
     const reclamacao = await db.reclamacao.findUnique({
-      where: { id: params.id },
+      where: { id: id },
     })
 
     if (!reclamacao) {
@@ -44,7 +45,7 @@ export async function PATCH(req: Request, { params }: { params: { id: string } }
 
     // Atualizar o valor autorizado
     const updatedReclamacao = await db.reclamacao.update({
-      where: { id: params.id },
+      where: { id: id },
       data: { valorAutorizado },
     })
 

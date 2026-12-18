@@ -150,7 +150,7 @@ export default function CookiesPage() {
           <h2 className="text-xl font-semibold mb-3">6. Alterações na Política de Cookies</h2>
           <p className="text-muted-foreground">
             Podemos atualizar esta Política de Cookies periodicamente. Quando fizermos alterações, atualizaremos a data
-            de "Última atualização" no topo desta política. Recomendamos que você revise esta política regularmente para
+            de &quot;Última atualização&quot; no topo desta política. Recomendamos que você revise esta política regularmente para
             estar ciente de quaisquer alterações.
           </p>
         </section>

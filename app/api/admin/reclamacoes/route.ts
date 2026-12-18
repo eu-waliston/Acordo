@@ -1,6 +1,6 @@
 import { NextResponse } from "next/server"
 import { getServerSession } from "next-auth"
-import { authOptions } from "@/app/api/auth/[...nextauth]/route"
+import { authOptions } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { z } from "zod"
 
@@ -106,6 +106,7 @@ export async function GET(req: Request) {
       status: reclamacao.status,
       valorEstimado: reclamacao.valorEstimado,
       valorAutorizado: reclamacao.valorAutorizado,
+      detalhes: reclamacao.detalhes,
       operador: reclamacao.operador
         ? {
             id: reclamacao.operador.id,

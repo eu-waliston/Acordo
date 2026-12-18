@@ -18,11 +18,11 @@ export default function ProfilePage() {
 
   // Redirecionar se não estiver autenticado
   if (status === "unauthenticated") {
-    router.push("/login")
+    router.replace("/login")
     return null
   }
 
-  if (status === "loading") {
+  if (status === "loading" || !session) {
     return (
       <DashboardLayout userType={userRole as "bettor" | "operator" | "admin"}>
         <div className="space-y-6">

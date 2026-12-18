@@ -2,12 +2,14 @@
 
 import { useState } from "react"
 import { useRouter } from "next/navigation"
+import { signIn } from "next-auth/react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
 import * as z from "zod"
 import { Button } from "@/components/ui/button"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Input } from "@/components/ui/input"
+import { Checkbox } from "@/components/ui/checkbox"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { toast } from "@/hooks/use-toast"
 import { Loader2, Shield } from "lucide-react"
@@ -18,8 +20,9 @@ const registerSchema = z
   .object({
     companyName: z.string().min(3, "O nome da empresa deve ter pelo menos 3 caracteres"),
     email: z.string().email("E-mail inválido"),
-    password: z.string().min(6, "A senha deve ter pelo menos 6 caracteres"),
-    confirmPassword: z.string().min(6, "A confirmação de senha deve ter pelo menos 6 caracteres"),
+    password: z.string().min(8, "A senha deve ter pelo menos 8 caracteres"),
+    confirmPassword: z.string().min(8, "A confirmação de senha deve ter pelo menos 8 caracteres"),
+    lgpdConsent: z.literal(true, { errorMap: () => ({ message: "É necessário aceitar a política de privacidade." }) }),
   })
   .refine((data) => data.password === data.confirmPassword, {
     message: "As senhas não coincidem",
@@ -37,6 +40,7 @@ export default function CriarContaOperadorPage() {
       email: "",
       password: "",
       confirmPassword: "",
+      lgpdConsent: false as never,
     },
   })
 
@@ -46,45 +50,34 @@ export default function CriarContaOperadorPage() {
     try {
       const response = await fetch("/api/register-operator", {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
           companyName: values.companyName,
           email: values.email,
           password: values.password,
+          lgpdConsent: values.lgpdConsent,
         }),
       })
-
       const data = await response.json()
+      if (!response.ok) throw new Error(data.message || "Erro ao criar conta.")
 
-      if (!response.ok) {
-        throw new Error(data.message || "Erro ao criar conta")
-      }
-
-      toast({
-        title: "Conta criada com sucesso",
-        description: "Você será redirecionado para o painel do operador.",
+      const login = await signIn("credentials", {
+        email: values.email,
+        password: values.password,
+        role: "OPERATOR",
+        redirect: false,
       })
 
-      // Fazer login automaticamente
-      const loginResponse = await fetch("/api/auth/callback/credentials", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-        },
-        body: JSON.stringify({
-          email: values.email,
-          password: values.password,
-          role: "OPERATOR",
-        }),
-      })
-
-      if (loginResponse.ok) {
-        router.push("/painel-operador")
-      } else {
-        router.push("/login-operador")
+      if (login?.error) {
+        toast({ title: "Conta criada", description: "Faça login para acessar o painel." })
+        router.push("/operador/login")
+        return
       }
+
+      toast({ title: "Conta criada com sucesso", description: "Bem-vindo ao ConciliaBets." })
+      router.replace("/operador/dashboard")
+      router.refresh()
+
     } catch (error) {
       console.error("Erro ao criar conta:", error)
       toast({
@@ -174,6 +167,23 @@ export default function CriarContaOperadorPage() {
                   </FormItem>
                 )}
               />
+              <FormField
+                control={form.control}
+                name="lgpdConsent"
+                render={({ field }) => (
+                  <FormItem className="flex items-start gap-3 space-y-0">
+                    <FormControl>
+                      <Checkbox checked={field.value} onCheckedChange={field.onChange} />
+                    </FormControl>
+                    <div className="space-y-1">
+                      <FormLabel className="font-normal">
+                        Li e aceito a <Link href="/privacidade" className="text-primary underline">Política de Privacidade</Link>.
+                      </FormLabel>
+                      <FormMessage />
+                    </div>
+                  </FormItem>
+                )}
+              />
               <Button type="submit" className="w-full" disabled={isLoading}>
                 {isLoading ? (
                   <>
@@ -190,7 +200,7 @@ export default function CriarContaOperadorPage() {
         <CardFooter className="flex flex-col space-y-2">
           <p className="text-sm text-muted-foreground text-center">
             Já tem uma conta?{" "}
-            <Link href="/login-operador" className="text-primary hover:underline">
+            <Link href="/operador/login" className="text-primary hover:underline">
               Fazer Login
             </Link>
           </p>

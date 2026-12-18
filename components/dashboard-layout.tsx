@@ -8,7 +8,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
-import { BarChart3, FileText, Home, LogOut, Menu, MessageSquare, Settings, User, X, User2 } from "lucide-react"
+import { Home, LogOut, Menu, User, X, User2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -31,8 +31,8 @@ export function DashboardLayout({ children, userType }: DashboardLayoutProps) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
 
-  const getInitials = (name = "") => {
-    return name
+  const getInitials = (name: string | null | undefined = "") => {
+    return (name || "")
       .split(" ")
       .map((n) => n[0])
       .join("")
@@ -43,33 +43,9 @@ export function DashboardLayout({ children, userType }: DashboardLayoutProps) {
   const navigation = [
     {
       name: "Dashboard",
-      href: `/dashboard/${userType}`,
+      href: userType === "admin" ? "/dashboard/admin" : userType === "operator" ? "/dashboard/operator" : "/dashboard/bettor",
       icon: Home,
-      current: pathname === `/dashboard/${userType}`,
-    },
-    {
-      name: "Disputas",
-      href: `/dashboard/${userType}/disputes`,
-      icon: FileText,
-      current: pathname === `/dashboard/${userType}/disputes` || pathname.includes(`/dashboard/${userType}/disputes/`),
-    },
-    {
-      name: "Mensagens",
-      href: `/dashboard/${userType}/messages`,
-      icon: MessageSquare,
-      current: pathname === `/dashboard/${userType}/messages`,
-    },
-    {
-      name: "Relatórios",
-      href: `/dashboard/${userType}/reports`,
-      icon: BarChart3,
-      current: pathname === `/dashboard/${userType}/reports`,
-    },
-    {
-      name: "Configurações",
-      href: `/dashboard/${userType}/settings`,
-      icon: Settings,
-      current: pathname === `/dashboard/${userType}/settings`,
+      current: pathname === "/dashboard/admin" || pathname === "/dashboard/operator" || pathname === "/dashboard/bettor",
     },
     {
       name: "Perfil",
@@ -135,10 +111,6 @@ export function DashboardLayout({ children, userType }: DashboardLayoutProps) {
                         <User className="mr-2 h-4 w-4" />
                         <span>Perfil</span>
                       </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Settings className="mr-2 h-4 w-4" />
-                      <span>Configurações</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => signOut()}>

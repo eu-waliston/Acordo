@@ -1,7 +1,6 @@
 generator client {
-  provider        = "prisma-client-js"
-  previewFeatures = ["fullTextSearch", "fullTextIndex"]
-  binaryTargets   = ["native", "rhel-openssl-1.0.x"]
+  provider      = "prisma-client-js"
+  binaryTargets = ["native", "rhel-openssl-1.0.x"]
 }
 
 datasource db {
@@ -10,19 +9,20 @@ datasource db {
   directUrl = env("DIRECT_URL")
 }
 
-// Modelos básicos
 model User {
-  id             String    @id @default(cuid())
-  name           String?
-  email          String?   @unique
-  emailVerified  DateTime?
-  image          String?
-  hashedPassword String?
-  role           String    @default("USER")
-  createdAt      DateTime  @default(now())
-  updatedAt      DateTime  @updatedAt
-  lgpdConsent    Boolean   @default(false)
-  lgpdConsentDate DateTime?
+  id                 String    @id @default(cuid())
+  name               String?
+  email              String?   @unique
+  emailVerified      DateTime?
+  image              String?
+  phone              String?
+  hashedPassword     String?
+  role               String    @default("BETTOR")
+  isActive           Boolean   @default(true)
+  createdAt          DateTime  @default(now())
+  updatedAt          DateTime  @updatedAt
+  lgpdConsent        Boolean   @default(false)
+  lgpdConsentDate    DateTime?
   lgpdConsentVersion String?
 
   bettor   Bettor?
@@ -30,33 +30,40 @@ model User {
 }
 
 model Bettor {
-  id        String   @id @default(cuid())
-  userId    String   @unique
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  id        String    @id @default(cuid())
+  userId    String    @unique
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  reclamacoes Reclamacao[]
+  createdAt DateTime  @default(now())
+  updatedAt DateTime  @updatedAt
 }
 
 model Operator {
-  id             String       @id @default(cuid())
-  userId         String       @unique
-  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  companyName    String
-  createdAt      DateTime     @default(now())
-  updatedAt      DateTime     @updatedAt
-  reclamacoes    Reclamacao[]
+  id          String       @id @default(cuid())
+  userId      String       @unique
+  user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  companyName String
+  reclamacoes Reclamacao[]
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @updatedAt
 }
 
 model Reclamacao {
-  id                  String    @id @default(cuid())
-  numeroReclamacao    String?
-  orgao               String?
-  status              String    @default("Em andamento")
-  valorEstimado       Float?
-  valorAutorizado     Float?
-  operadorId          String?
-  operador            Operator? @relation(fields: [operadorId], references: [id])
-  createdAt           DateTime  @default(now())
-  updatedAt           DateTime  @updatedAt
-  detalhes            Json?
+  id               String    @id @default(cuid())
+  numeroReclamacao String?
+  orgao            String?
+  status           String    @default("Em andamento")
+  valorEstimado    Float?
+  valorAutorizado  Float?
+  operadorId       String?
+  operador         Operator? @relation(fields: [operadorId], references: [id])
+  bettorId         String?
+  bettor           Bettor?   @relation(fields: [bettorId], references: [id], onDelete: SetNull)
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+  detalhes         Json?
+
+  @@index([bettorId])
+  @@index([operadorId])
+  @@index([status])
 }

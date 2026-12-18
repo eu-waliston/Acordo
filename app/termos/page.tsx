@@ -83,7 +83,7 @@ export default function TermosPage() {
           <h2 className="text-xl font-semibold mb-3">8. Limitação de Responsabilidade</h2>
           <p className="text-muted-foreground">
             A ConciliaBets não é responsável por quaisquer perdas ou danos resultantes do uso de nossa plataforma. Nosso
-            serviço é fornecido "como está" e "conforme disponível", sem garantias de qualquer tipo.
+            serviço é fornecido &quot;como está&quot; e &quot;conforme disponível&quot;, sem garantias de qualquer tipo.
           </p>
         </section>
 
