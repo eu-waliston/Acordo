@@ -40,6 +40,9 @@ export async function POST(req: Request) {
     if (!operador) {
       return NextResponse.json({ message: "Operador não encontrado" }, { status: 404 })
     }
+    if (operador.verificationStatus !== "VERIFIED") {
+      return NextResponse.json({ message: "Só é possível atribuir reclamações a operadores verificados." }, { status: 409 })
+    }
 
     // Criar a reclamação
     const reclamacao = await db.$transaction(async (tx) => {
