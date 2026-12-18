@@ -152,7 +152,7 @@ export async function authorizeComplaintAccess(complaintId: string) {
 
   const user = await db.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, role: true, bettor: { select: { id: true } }, operator: { select: { id: true } } },
+    select: { id: true, role: true, isActive: true, bettor: { select: { id: true } }, operator: { select: { id: true } } },
   })
   if (!user || !user.isActive) {
     return { response: NextResponse.json({ message: "Não autorizado." }, { status: 401 }) }
