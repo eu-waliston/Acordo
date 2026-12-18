@@ -30,6 +30,7 @@ model User {
   notifications Notificacao[] @relation("NotificationRecipient")
   auditLogs AuditLog[] @relation("AuditActor")
   reclamacaoMovimentacoes ReclamacaoMovimentacao[] @relation("MovementAuthor")
+  uploadedEvidence ReclamacaoAnexo[] @relation("EvidenceUploader")
 }
 
 model Bettor {
@@ -70,13 +71,13 @@ model Reclamacao {
   detalhes         Json?
   movimentacoes    ReclamacaoMovimentacao[]
   notificacoes     Notificacao[]
+  anexos           ReclamacaoAnexo[]
 
   @@index([bettorId])
   @@index([operadorId])
   @@index([status])
 }
 
- 
 model ReclamacaoMovimentacao {
   id            String     @id @default(cuid())
   reclamacaoId  String
@@ -124,7 +125,6 @@ model AuditLog {
   @@index([actorId, createdAt])
 }
 
-
 model RateLimitBucket {
   key             String   @id
   hits            Int      @default(0)
@@ -132,4 +132,26 @@ model RateLimitBucket {
   updatedAt       DateTime @updatedAt
 
   @@index([updatedAt])
+}
+
+model ReclamacaoAnexo {
+  id             String      @id @default(cuid())
+  reclamacaoId   String
+  reclamacao     Reclamacao  @relation(fields: [reclamacaoId], references: [id], onDelete: Cascade)
+  uploadedById   String?
+  uploadedBy     User?       @relation("EvidenceUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  objectKey      String      @unique
+  originalName   String
+  mimeType       String
+  sizeBytes      Int
+  checksumSha256 String
+  status         String      @default("ACTIVE")
+  retentionUntil DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([reclamacaoId, status, createdAt])
+  @@index([status, retentionUntil])
+  @@index([uploadedById, createdAt])
 }
