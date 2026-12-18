@@ -24,7 +24,7 @@ export default function LoginPage() {
   const router = useRouter()
   const searchParams = useSearchParams()
   const requestedCallback = searchParams.get("callbackUrl") || "/dashboard/bettor"
-  const callbackUrl = requestedCallback.startsWith("/") ? requestedCallback : "/dashboard/bettor"
+  const callbackUrl = requestedCallback.startsWith("/") && !requestedCallback.startsWith("//") ? requestedCallback : "/dashboard/bettor"
   const role = searchParams.get("role")
   const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
