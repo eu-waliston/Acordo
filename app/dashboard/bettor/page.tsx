@@ -9,6 +9,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge"
 import { LogOut, FilePlus2, UserRound, Loader2 } from "lucide-react"
 import { toast } from "@/hooks/use-toast"
+import { EvidencePanel } from "@/components/evidence-panel"
 
 type Complaint = {
   id: string
@@ -90,6 +91,7 @@ export default function BettorDashboardPage() {
                   <CardContent className="space-y-1 text-sm">
                     <p><strong>Casa de apostas:</strong> {complaint.detalhes?.bookmaker || "Não informada"}</p>
                     <p><strong>Tipo:</strong> {complaint.detalhes?.tipo || "Não informado"}</p>
+                    <EvidencePanel complaintId={complaint.id} currentUserId={session.user.id} />
                   </CardContent>
                 </Card>
               ))}
