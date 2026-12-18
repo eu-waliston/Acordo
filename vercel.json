@@ -3,7 +3,9 @@
   "installCommand": "npm install --no-optional",
   "framework": "nextjs",
   "outputDirectory": ".next",
-  "regions": ["gru1"],
+  "regions": [
+    "gru1"
+  ],
   "headers": [
     {
       "source": "/(.*)",
@@ -21,6 +23,12 @@
           "value": "1; mode=block"
         }
       ]
+    }
+  ],
+  "crons": [
+    {
+      "path": "/api/cron/purge-evidence",
+      "schedule": "0 4 * * *"
     }
   ]
 }
