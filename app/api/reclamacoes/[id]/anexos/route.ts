@@ -25,6 +25,8 @@ export async function POST(request: Request, { params }: RouteContext) {
 
   const ipLimit = await enforceRateLimit(request.headers, { scope: "evidence-upload-ip", limit: 10, windowSeconds: 3600 })
   if (ipLimit) return ipLimit
+  const userLimit = await enforceRateLimit(request.headers, { scope: "evidence-upload-user", identity: access.user.id, limit: 20, windowSeconds: 3600 })
+  if (userLimit) return userLimit
 
   const form = await request.formData().catch(() => null)
   const file = form?.get("file")
