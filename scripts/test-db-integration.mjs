@@ -5,6 +5,7 @@ const db = new PrismaClient()
 const suffix = randomUUID()
 let userId
 let complaintId
+const rateLimitKey = `integration-rate-limit-${suffix}`
 
 try {
   const user = await db.user.create({
@@ -63,8 +64,29 @@ try {
     throw new Error("Persistência de histórico, notificação ou auditoria falhou.")
   }
 
+  for (let index = 0; index < 3; index += 1) {
+    await db.$queryRaw`
+      INSERT INTO "RateLimitBucket" ("key", "hits", "windowStartedAt", "updatedAt")
+      VALUES (${rateLimitKey}, 1, NOW(), NOW())
+      ON CONFLICT ("key") DO UPDATE SET
+        "hits" = CASE
+          WHEN "RateLimitBucket"."windowStartedAt" <= NOW() - (900 * INTERVAL '1 second') THEN 1
+          ELSE "RateLimitBucket"."hits" + 1
+        END,
+        "windowStartedAt" = CASE
+          WHEN "RateLimitBucket"."windowStartedAt" <= NOW() - (900 * INTERVAL '1 second') THEN NOW()
+          ELSE "RateLimitBucket"."windowStartedAt"
+        END,
+        "updatedAt" = NOW()
+      RETURNING "hits"
+    `
+  }
+  const bucket = await db.rateLimitBucket.findUnique({ where: { key: rateLimitKey } })
+  if (bucket?.hits !== 3) throw new Error("Contador atômico de rate limit falhou.")
+
   console.log("PostgreSQL integration test passed.")
 } finally {
+  await db.rateLimitBucket.deleteMany({ where: { key: rateLimitKey } })
   if (complaintId) await db.reclamacao.deleteMany({ where: { id: complaintId } })
   if (userId) await db.user.deleteMany({ where: { id: userId } })
   await db.$disconnect()
