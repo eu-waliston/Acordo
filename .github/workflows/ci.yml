@@ -85,6 +85,9 @@ jobs:
       - name: Apply database migrations
         run: pnpm db:migrate
 
+      - name: PostgreSQL integration smoke test
+        run: pnpm test:integration:db
+
       - name: TypeScript
         run: pnpm typecheck
 
