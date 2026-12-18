@@ -66,7 +66,7 @@ A plataforma está em recuperação e evolução. O escopo atual prioriza uma ba
 4. Sincronize o schema com o banco. **Faça backup antes de executar em um banco que já contenha dados.**
 
    ```bash
-   pnpm prisma db push
+   pnpm db:migrate
    pnpm prisma generate
    ```
 
@@ -111,9 +111,9 @@ As permissões são verificadas no servidor. A interface não é considerada uma
 
 ## Segurança e estágio do projeto
 
-A recuperação atual corrige a autenticação, a autorização por perfil, a persistência inicial das reclamações e inconsistências do Prisma. Ainda são necessários testes automatizados e de integração com PostgreSQL real, migrações versionadas, rate limiting, revisão de segurança, auditoria LGPD e validação operacional antes de qualquer lançamento público.
+A recuperação atual corrige a autenticação, a autorização por perfil e a persistência inicial das reclamações. O banco agora possui migrações versionadas, trilha de movimentações, notificações internas e registros de auditoria. Ainda são necessários testes automatizados e de integração com PostgreSQL real, rate limiting, proteção contra abuso, revisão LGPD e validação operacional antes de qualquer lançamento público.
 
-Operadores ainda precisam passar por um processo de verificação da identidade e legitimidade da empresa. Não utilize dados reais ou credenciais de produção em ambientes de teste.
+Operadores começam com verificação pendente. A equipe administrativa pode marcar a empresa como em análise, verificada ou rejeitada. Apenas operadores verificados podem receber novas reclamações e responder às existentes. A verificação documental e a análise de legitimidade ainda exigem procedimento operacional definido.\n\n### Migração de bancos existentes\n\nA migração `20261218030000_baseline` representa o schema anterior à adoção de migrations. Se o banco já foi criado com `prisma db push`, faça backup e marque somente a baseline como aplicada antes de executar as próximas migrações:\n\n```bash\npnpm prisma migrate resolve --applied 20261218030000_baseline\npnpm db:migrate\n```\n\nEm um banco vazio, use diretamente `pnpm db:migrate`. Para criar novas migrações durante o desenvolvimento, use `pnpm db:migrate:dev --name nome-da-migracao`. Não execute a baseline em um banco que já possui as tabelas.
 
 ## Identidade
 
