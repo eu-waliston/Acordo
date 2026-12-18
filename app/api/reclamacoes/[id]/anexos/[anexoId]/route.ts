@@ -4,7 +4,7 @@ import { db } from "@/lib/db"
 
 type RouteContext = { params: Promise<{ id: string; anexoId: string }> }
 
-export async function GET(request: Request, { params }: RouteContext) {
+export async function GET(_request: Request, { params }: RouteContext) {
   const { id, anexoId } = await params
   const access = await authorizeComplaintAccess(id)
   if ("response" in access) return access.response
@@ -15,14 +15,7 @@ export async function GET(request: Request, { params }: RouteContext) {
   if (!anexo) return NextResponse.json({ message: "Evidência não encontrada." }, { status: 404 })
 
   try {
-    const { client, bucket } = getEvidenceStorage()
-    const url = await getSignedUrl(client, new GetObjectCommand({
-      Bucket: bucket,
-      Key: anexo.objectKey,
-      ResponseContentDisposition: `attachment; filename="evidencia-${anexo.id}.${anexo.mimeType === "application/pdf" ? "pdf" : anexo.mimeType === "image/jpeg" ? "jpg" : anexo.mimeType === "image/png" ? "png" : anexo.mimeType === "image/webp" ? "webp" : "txt"}"`,
-      ResponseContentType: "application/octet-stream",
-    }), { expiresIn: 60 })
-
+    const url = await createEvidenceDownloadUrl(anexo.objectKey, anexo.id, anexo.mimeType)
     await db.auditLog.create({
       data: {
         actorId: access.user.id,
