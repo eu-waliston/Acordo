@@ -4,6 +4,7 @@ import { z } from "zod"
 import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { enforceRateLimit } from "@/lib/rate-limit"
 
 const complaintSchema = z.object({
   nome: z.string().trim().min(3).max(120),
@@ -19,6 +20,9 @@ const complaintSchema = z.object({
 })
 
 export async function POST(request: Request) {
+  const ipLimit = await enforceRateLimit(request.headers, { scope: "complaint-create-ip", limit: 8, windowSeconds: 3600 })
+  if (ipLimit) return ipLimit
+
   try {
     const payload = complaintSchema.safeParse(await request.json())
     if (!payload.success) {
@@ -29,16 +33,20 @@ export async function POST(request: Request) {
     }
 
     const data = payload.data
+    const emailLimit = await enforceRateLimit(request.headers, { scope: "complaint-create-email", identity: data.email, limit: 4, windowSeconds: 86400 })
+    if (emailLimit) return emailLimit
+
     const session = await getServerSession(authOptions)
     const bettor = session?.user?.role === "BETTOR" && session.user.id
       ? await db.bettor.findUnique({ where: { userId: session.user.id }, select: { id: true } })
       : null
     const operator = await db.operator.findFirst({
-      where: { companyName: { equals: data.bookmaker, mode: "insensitive" } },
+      where: { companyName: { equals: data.bookmaker, mode: "insensitive" }, verificationStatus: "VERIFIED" },
       select: { id: true },
     })
 
-    const reclamacao = await db.reclamacao.create({
+    const reclamacao = await db.$transaction(async (tx) => {
+      const created = await tx.reclamacao.create({
       data: {
         numeroReclamacao: `CB-${randomUUID().slice(0, 8).toUpperCase()}`,
         status: "Em andamento",
@@ -60,6 +68,36 @@ export async function POST(request: Request) {
         },
       },
       select: { id: true, numeroReclamacao: true, status: true, createdAt: true },
+      })
+
+      await tx.reclamacaoMovimentacao.create({
+        data: {
+          reclamacaoId: created.id,
+          autorId: session?.user?.id || null,
+          tipo: "CREATED",
+          statusNovo: created.status,
+          descricao: "Reclamação registrada na plataforma.",
+        },
+      })
+
+      const recipients = new Set<string>()
+      if (bettor?.id && session?.user?.id) recipients.add(session.user.id)
+      if (operator?.id) {
+        const operatorUser = await tx.operator.findUnique({ where: { id: operator.id }, select: { userId: true } })
+        if (operatorUser?.userId) recipients.add(operatorUser.userId)
+      }
+      if (recipients.size) {
+        await tx.notificacao.createMany({
+          data: [...recipients].map((userId) => ({
+            userId,
+            reclamacaoId: created.id,
+            titulo: "Reclamação registrada",
+            mensagem: `A reclamação ${created.numeroReclamacao || created.id} foi registrada com sucesso.`,
+          })),
+        })
+      }
+
+      return created
     })
 
     return NextResponse.json(

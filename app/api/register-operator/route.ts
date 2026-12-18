@@ -2,6 +2,7 @@ import { NextResponse } from "next/server"
 import { hash } from "bcryptjs"
 import { z } from "zod"
 import { db } from "@/lib/db"
+import { enforceRateLimit } from "@/lib/rate-limit"
 
 const registerSchema = z.object({
   companyName: z.string().trim().min(3).max(160),
@@ -11,6 +12,9 @@ const registerSchema = z.object({
 })
 
 export async function POST(request: Request) {
+  const ipLimit = await enforceRateLimit(request.headers, { scope: "register-operator-ip", limit: 3, windowSeconds: 3600 })
+  if (ipLimit) return ipLimit
+
   const parsed = registerSchema.safeParse(await request.json().catch(() => null))
   if (!parsed.success) {
     return NextResponse.json(
@@ -21,6 +25,8 @@ export async function POST(request: Request) {
 
   const { companyName, email, password } = parsed.data
   const normalizedEmail = email.toLowerCase()
+  const emailLimit = await enforceRateLimit(request.headers, { scope: "register-operator-email", identity: normalizedEmail, limit: 2, windowSeconds: 86400 })
+  if (emailLimit) return emailLimit
   try {
     const existing = await db.user.findUnique({ where: { email: normalizedEmail }, select: { id: true } })
     if (existing) return NextResponse.json({ message: "Este e-mail já está cadastrado." }, { status: 409 })

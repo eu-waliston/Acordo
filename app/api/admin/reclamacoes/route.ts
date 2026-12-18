@@ -40,16 +40,45 @@ export async function POST(req: Request) {
     if (!operador) {
       return NextResponse.json({ message: "Operador não encontrado" }, { status: 404 })
     }
+    if (operador.verificationStatus !== "VERIFIED") {
+      return NextResponse.json({ message: "Só é possível atribuir reclamações a operadores verificados." }, { status: 409 })
+    }
 
     // Criar a reclamação
-    const reclamacao = await db.reclamacao.create({
-      data: {
-        numeroReclamacao,
-        orgao,
-        status,
-        valorEstimado,
-        operadorId,
-      },
+    const reclamacao = await db.$transaction(async (tx) => {
+      const created = await tx.reclamacao.create({
+        data: { numeroReclamacao, orgao, status, valorEstimado, operadorId },
+      })
+      await tx.reclamacaoMovimentacao.create({
+        data: {
+          reclamacaoId: created.id,
+          autorId: session.user.id,
+          tipo: "CREATED",
+          statusNovo: created.status,
+          descricao: "Reclamação criada pela equipe administrativa.",
+        },
+      })
+      await tx.auditLog.create({
+        data: {
+          actorId: session.user.id,
+          action: "COMPLAINT_CREATED_BY_ADMIN",
+          entityType: "Reclamacao",
+          entityId: created.id,
+          metadata: { operadorId },
+        },
+      })
+      const operatorUser = await tx.operator.findUnique({ where: { id: operadorId }, select: { userId: true } })
+      if (operatorUser?.userId) {
+        await tx.notificacao.create({
+          data: {
+            userId: operatorUser.userId,
+            reclamacaoId: created.id,
+            titulo: "Nova reclamação atribuída",
+            mensagem: `A reclamação ${created.numeroReclamacao || created.id} foi atribuída à sua empresa.`,
+          },
+        })
+      }
+      return created
     })
 
     return NextResponse.json({ message: "Reclamação criada com sucesso", reclamacao }, { status: 201 })

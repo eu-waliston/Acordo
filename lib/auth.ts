@@ -3,6 +3,7 @@ import CredentialsProvider from "next-auth/providers/credentials"
 import { compare } from "bcryptjs"
 import { z } from "zod"
 import { db } from "@/lib/db"
+import { enforceRateLimit } from "@/lib/rate-limit"
 
 const credentialsSchema = z.object({
   email: z.string().email(),
@@ -22,11 +23,32 @@ export const authOptions: NextAuthOptions = {
         password: { label: "Senha", type: "password" },
         role: { label: "Perfil", type: "text" },
       },
-      async authorize(rawCredentials) {
+      async authorize(rawCredentials, req) {
+        const requestHeaders = new Headers(
+          Object.entries(req.headers as Record<string, string | string[] | undefined>).flatMap(([key, value]) =>
+            Array.isArray(value) ? value.map((item) => [key, item] as [string, string]) :
+            typeof value === "string" ? [[key, value] as [string, string]] : [],
+          ),
+        )
+        const ipLimit = await enforceRateLimit(requestHeaders, {
+          scope: "login-ip",
+          limit: 20,
+          windowSeconds: 900,
+        })
+        if (ipLimit) return null
+
         const parsed = credentialsSchema.safeParse(rawCredentials)
         if (!parsed.success) return null
 
         const { email, password, role } = parsed.data
+        const emailLimit = await enforceRateLimit(requestHeaders, {
+          scope: "login-email",
+          identity: email,
+          limit: 5,
+          windowSeconds: 900,
+        })
+        if (emailLimit) return null
+
         const user = await db.user.findUnique({
           where: { email: email.toLowerCase().trim() },
           include: { operator: true },

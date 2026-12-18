@@ -3,6 +3,7 @@
 import type React from "react"
 
 import { useState } from "react"
+import { useSession } from "next-auth/react"
 import { useRouter } from "next/navigation"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -107,8 +108,12 @@ const formatCPF = (value: string) => {
 
 export function ReclamacaoForm({ userType }: ReclamacaoFormProps) {
   const router = useRouter()
+  const { data: session, status: sessionStatus } = useSession()
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [showConfirmation, setShowConfirmation] = useState(false)
+  const [selectedFiles, setSelectedFiles] = useState<File[]>([])
+  const [attachmentUploadSummary, setAttachmentUploadSummary] = useState("")
+  const canUploadEvidence = sessionStatus === "authenticated" && session?.user.role === "BETTOR"
 
   const form = useForm<ReclamacaoFormValues>({
     resolver: zodResolver(reclamacaoFormSchema),
@@ -141,7 +146,32 @@ export function ReclamacaoForm({ userType }: ReclamacaoFormProps) {
         throw new Error(result.message || "Não foi possível registrar sua reclamação.")
       }
 
-      // Mostrar diálogo de confirmação
+      const complaintId = result.reclamacao?.id as string | undefined
+      let uploaded = 0
+      let failed = 0
+      if (selectedFiles.length > 0 && canUploadEvidence && complaintId) {
+        for (const file of selectedFiles) {
+          const uploadForm = new FormData()
+          uploadForm.append("file", file)
+          try {
+            const uploadResponse = await fetch("/api/reclamacoes/" + complaintId + "/anexos", { method: "POST", body: uploadForm })
+            if (uploadResponse.ok) uploaded += 1
+            else failed += 1
+          } catch {
+            failed += 1
+          }
+        }
+      }
+      setAttachmentUploadSummary(
+        selectedFiles.length === 0
+          ? ""
+          : failed === 0
+            ? uploaded + " evidência(s) anexada(s) com sucesso."
+            : uploaded + " evidência(s) enviada(s); " + failed + " falharam. A reclamação foi registrada, mas os anexos precisam ser reenviados.",
+      )
+      if (failed > 0) {
+        toast({ title: "Alguns anexos não foram enviados", description: "A reclamação foi registrada. Verifique os arquivos e tente anexá-los novamente.", variant: "destructive" })
+      }
       setShowConfirmation(true)
     } catch (error) {
       console.error("Erro ao processar formulário:", error)
@@ -372,6 +402,43 @@ export function ReclamacaoForm({ userType }: ReclamacaoFormProps) {
                   )}
                 />
               </div>
+
+              {canUploadEvidence ? (
+                <div className="space-y-2 rounded-lg border p-4">
+                  <label htmlFor="evidence-files" className="text-sm font-medium">Evidências (opcional)</label>
+                  <p className="text-sm text-muted-foreground">Anexe até 5 arquivos PDF, JPEG, PNG, WebP ou TXT. Máximo de 4 MB por arquivo.</p>
+                  <Input
+                    id="evidence-files"
+                    type="file"
+                    multiple
+                    accept=".pdf,.jpg,.jpeg,.png,.webp,.txt,application/pdf,image/jpeg,image/png,image/webp,text/plain"
+                    onChange={(event) => {
+                      const files = Array.from(event.target.files || [])
+                      const allowedTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"])
+                      const valid = files.filter((file) => file.size > 0 && file.size <= 4 * 1024 * 1024 && (!file.type || allowedTypes.has(file.type)))
+                      if (valid.length !== files.length) {
+                        toast({ title: "Alguns arquivos foram ignorados", description: "Use apenas PDF, JPEG, PNG, WebP ou TXT com até 4 MB cada.", variant: "destructive" })
+                      }
+                      if (valid.length > 5) {
+                        toast({ title: "Limite de arquivos", description: "Você pode anexar até 5 arquivos por reclamação.", variant: "destructive" })
+                      }
+                      setSelectedFiles(valid.slice(0, 5))
+                    }}
+                  />
+                  {selectedFiles.length > 0 && (
+                    <ul className="space-y-1 text-xs text-muted-foreground">
+                      {selectedFiles.map((file) => (
+                        <li key={file.name + "-" + file.lastModified}>{file.name} · {(file.size / 1024 / 1024).toFixed(2)} MB</li>
+                      ))}
+                    </ul>
+                  )}
+                </div>
+              ) : sessionStatus === "authenticated" ? (
+                <p className="text-sm text-muted-foreground">Somente o apostador titular pode anexar evidências. Entre com uma conta de apostador para enviar documentos.</p>
+              ) : (
+                <p className="text-sm text-muted-foreground">Para anexar evidências privadas, entre na sua conta de apostador antes de registrar a reclamação.</p>
+              )}
+
             </CardContent>
 
             <CardFooter className="flex justify-between">
@@ -390,7 +457,7 @@ export function ReclamacaoForm({ userType }: ReclamacaoFormProps) {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Reclamação Enviada</DialogTitle>
-            <DialogDescription>Sua solicitação foi registrada e será encaminhada para análise.</DialogDescription>
+            <DialogDescription>{attachmentUploadSummary || "Sua solicitação foi registrada e será encaminhada para análise."}</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button onClick={handleCloseConfirmation} className="w-full">

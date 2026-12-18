@@ -27,6 +27,10 @@ model User {
 
   bettor   Bettor?
   operator Operator?
+  notifications Notificacao[] @relation("NotificationRecipient")
+  auditLogs AuditLog[] @relation("AuditActor")
+  reclamacaoMovimentacoes ReclamacaoMovimentacao[] @relation("MovementAuthor")
+  uploadedEvidence ReclamacaoAnexo[] @relation("EvidenceUploader")
 }
 
 model Bettor {
@@ -43,6 +47,9 @@ model Operator {
   userId      String       @unique
   user        User         @relation(fields: [userId], references: [id], onDelete: Cascade)
   companyName String
+  verificationStatus String @default("PENDING")
+  verifiedAt DateTime?
+  verificationNotes String?
   reclamacoes Reclamacao[]
   createdAt   DateTime     @default(now())
   updatedAt   DateTime     @updatedAt
@@ -62,8 +69,89 @@ model Reclamacao {
   createdAt        DateTime  @default(now())
   updatedAt        DateTime  @updatedAt
   detalhes         Json?
+  movimentacoes    ReclamacaoMovimentacao[]
+  notificacoes     Notificacao[]
+  anexos           ReclamacaoAnexo[]
 
   @@index([bettorId])
   @@index([operadorId])
   @@index([status])
+}
+
+model ReclamacaoMovimentacao {
+  id            String     @id @default(cuid())
+  reclamacaoId  String
+  reclamacao    Reclamacao @relation(fields: [reclamacaoId], references: [id], onDelete: Cascade)
+  autorId       String?
+  autor         User?      @relation("MovementAuthor", fields: [autorId], references: [id], onDelete: SetNull)
+  tipo          String     @default("STATUS")
+  statusAnterior String?
+  statusNovo    String?
+  descricao     String
+  createdAt     DateTime   @default(now())
+
+  @@index([reclamacaoId, createdAt])
+  @@index([autorId])
+}
+
+model Notificacao {
+  id            String      @id @default(cuid())
+  userId        String
+  user          User        @relation("NotificationRecipient", fields: [userId], references: [id], onDelete: Cascade)
+  reclamacaoId  String?
+  reclamacao    Reclamacao? @relation(fields: [reclamacaoId], references: [id], onDelete: SetNull)
+  titulo        String
+  mensagem      String
+  lida          Boolean     @default(false)
+  createdAt     DateTime    @default(now())
+
+  @@index([userId, lida, createdAt])
+  @@index([reclamacaoId])
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation("AuditActor", fields: [actorId], references: [id], onDelete: SetNull)
+  action     String
+  entityType String
+  entityId   String
+  metadata   Json?
+  ipAddress  String?
+  userAgent  String?
+  createdAt  DateTime @default(now())
+
+  @@index([entityType, entityId, createdAt])
+  @@index([actorId, createdAt])
+}
+
+model RateLimitBucket {
+  key             String   @id
+  hits            Int      @default(0)
+  windowStartedAt DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  @@index([updatedAt])
+}
+
+model ReclamacaoAnexo {
+  id             String      @id @default(cuid())
+  reclamacaoId   String
+  reclamacao     Reclamacao  @relation(fields: [reclamacaoId], references: [id], onDelete: Cascade)
+  uploadedById   String?
+  uploadedBy     User?       @relation("EvidenceUploader", fields: [uploadedById], references: [id], onDelete: SetNull)
+  objectKey      String      @unique
+  originalName   String
+  mimeType       String
+  sizeBytes      Int
+  checksumSha256 String
+  status         String      @default("ACTIVE")
+  retentionUntil DateTime?
+  deletedAt      DateTime?
+  createdAt      DateTime    @default(now())
+  updatedAt      DateTime    @updatedAt
+
+  @@index([reclamacaoId, status, createdAt])
+  @@index([status, retentionUntil])
+  @@index([uploadedById, createdAt])
 }
