@@ -1,55 +1,57 @@
-import { NextResponse } from "next/server"
-import type { NextRequest } from "next/server"
+import { getToken } from "next-auth/jwt"
+import { NextRequest, NextResponse } from "next/server"
 
-export function middleware(request: NextRequest) {
+const protectedAreas = [
+  { prefix: "/admin", role: "ADMIN", login: "/admin/login" },
+  { prefix: "/operador", role: "OPERATOR", login: "/operador/login" },
+  { prefix: "/dashboard/admin", role: "ADMIN", login: "/admin/login" },
+  { prefix: "/dashboard/operador", role: "OPERATOR", login: "/operador/login" },
+  { prefix: "/api/admin", role: "ADMIN", login: null },
+  { prefix: "/api/operador", role: "OPERATOR", login: null },
+]
+
+export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl
 
-  // Lista de rotas públicas que não devem ser redirecionadas
-  const publicRoutes = [
-    "/",
-    "/login",
-    "/register",
-    "/api/auth",
-    "/sobre-nos",
-    "/como-funciona",
-    "/contato",
-    "/termos",
-    "/privacidade",
-    "/cookies",
-    "/registrar-disputa/apostador",
-    "/registrar-disputa/operador",
-    "/operador/login",
-    "/operador/recuperar-senha",
-  ]
-
-  // Verificar se a rota atual é pública
-  const isPublicRoute = publicRoutes.some(
-    (route) =>
-      pathname === route ||
-      pathname.startsWith("/api/auth/") ||
-      pathname.startsWith("/_next/") ||
-      pathname.startsWith("/images/") ||
-      pathname.startsWith("/fonts/"),
+  const area = protectedAreas.find(({ prefix }) =>
+    pathname === prefix || pathname.startsWith(`${prefix}/`)
   )
 
-  // Se não for uma rota pública e o usuário não estiver autenticado, redirecionar para login
-  if (!isPublicRoute) {
-    // Aqui você pode adicionar sua lógica de verificação de autenticação
-    // Por exemplo, verificar cookies ou tokens
+  if (!area) return NextResponse.next()
 
-    // Para fins de demonstração, estamos apenas verificando se a rota começa com /dashboard
-    if (pathname.startsWith("/dashboard") || pathname.startsWith("/admin")) {
-      // Verificar autenticação aqui
-      // Se não estiver autenticado, redirecionar para login
-      // return NextResponse.redirect(new URL("/login", request.url))
+  if (
+    pathname === "/admin/login" ||
+    pathname === "/operador/login" ||
+    pathname === "/operador/recuperar-senha"
+  ) {
+    return NextResponse.next()
+  }
+
+  const token = await getToken({
+    req: request,
+    secret: process.env.NEXTAUTH_SECRET,
+  })
+
+  if (!token?.sub || !token.role) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ message: "Não autenticado" }, { status: 401 })
     }
 
-    // Verificar autenticação para rotas do operador
-    if (pathname.startsWith("/operador/dashboard")) {
-      // Em um ambiente real, verificaríamos a autenticação aqui
-      // Por enquanto, vamos permitir o acesso para demonstração
-      // return NextResponse.redirect(new URL("/operador/login", request.url))
+    const loginUrl = new URL(area.login ?? "/login", request.url)
+    loginUrl.searchParams.set("callbackUrl", request.url)
+    return NextResponse.redirect(loginUrl)
+  }
+
+  if (token.role !== area.role) {
+    if (pathname.startsWith("/api/")) {
+      return NextResponse.json({ message: "Acesso negado" }, { status: 403 })
     }
+
+    return NextResponse.redirect(new URL(
+      token.role === "ADMIN" ? "/admin/dashboard" :
+      token.role === "OPERATOR" ? "/operador/dashboard" : "/dashboard",
+      request.url,
+    ))
   }
 
   return NextResponse.next()
@@ -57,12 +59,11 @@ export function middleware(request: NextRequest) {
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for the ones starting with:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico (favicon file)
-     */
-    "/((?!_next/static|_next/image|favicon.ico).*)",
+    "/admin/:path*",
+    "/operador/:path*",
+    "/dashboard/admin/:path*",
+    "/dashboard/operador/:path*",
+    "/api/admin/:path*",
+    "/api/operador/:path*",
   ],
 }
