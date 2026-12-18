@@ -200,7 +200,7 @@ export default function CriarContaOperadorPage() {
         <CardFooter className="flex flex-col space-y-2">
           <p className="text-sm text-muted-foreground text-center">
             Já tem uma conta?{" "}
-            <Link href="/login-operador" className="text-primary hover:underline">
+            <Link href="/operador/login" className="text-primary hover:underline">
               Fazer Login
             </Link>
           </p>
