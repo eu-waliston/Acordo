@@ -1,14 +1,10 @@
-import { createHash, randomUUID } from "node:crypto"
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from "@aws-sdk/client-s3"
+import { createHash, createHmac, randomUUID } from "node:crypto"
 import { getServerSession } from "next-auth"
 import { NextResponse } from "next/server"
 import { authOptions } from "@/lib/auth"
 import { db } from "@/lib/db"
 
-const MAX_DEFAULT_BYTES = 10 * 1024 * 1024
 const allowedMimeTypes = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp", "text/plain"])
-
-let s3Client: S3Client | null = null
 
 function storageConfig() {
   const { S3_ENDPOINT, S3_BUCKET, S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY } = process.env
@@ -24,17 +20,87 @@ function storageConfig() {
   }
 }
 
-export function getEvidenceStorage() {
+function hmac(key: Buffer | string, value: string) {
+  return createHmac("sha256", key).update(value, "utf8").digest()
+}
+
+function sha256(value: string | Buffer) {
+  return createHash("sha256").update(value).digest("hex")
+}
+
+function awsEncode(value: string) {
+  return encodeURIComponent(value).replace(/[!'()*]/g, (char) => `%${char.charCodeAt(0).toString(16).toUpperCase()}`)
+}
+
+function objectUrl(objectKey: string) {
   const config = storageConfig()
-  if (!s3Client) {
-    s3Client = new S3Client({
-      region: config.region,
-      endpoint: config.endpoint,
-      forcePathStyle: true,
-      credentials: { accessKeyId: config.accessKeyId, secretAccessKey: config.secretAccessKey },
-    })
+  const url = new URL(config.endpoint)
+  const basePath = url.pathname.replace(/\/$/, "")
+  const keyPath = objectKey.split("/").map(awsEncode).join("/")
+  url.pathname = `${basePath}/${awsEncode(config.bucket)}/${keyPath}`
+  url.search = ""
+  return { url, config }
+}
+
+function signingKey(secret: string, date: string, region: string) {
+  const dateKey = hmac(`AWS4${secret}`, date)
+  const regionKey = hmac(dateKey, region)
+  const serviceKey = hmac(regionKey, "s3")
+  return hmac(serviceKey, "aws4_request")
+}
+
+async function signedStorageRequest(method: "PUT" | "DELETE", objectKey: string, body?: Buffer, contentType?: string) {
+  const { url, config } = objectUrl(objectKey)
+  const now = new Date()
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "")
+  const shortDate = amzDate.slice(0, 8)
+  const payloadHash = body ? sha256(body) : sha256("")
+  const headers: Record<string, string> = {
+    host: url.host,
+    "x-amz-content-sha256": payloadHash,
+    "x-amz-date": amzDate,
   }
-  return { client: s3Client, bucket: config.bucket }
+  if (contentType) headers["content-type"] = contentType
+  const signedHeaders = Object.keys(headers).sort().join(";")
+  const canonicalHeaders = Object.keys(headers).sort().map((key) => `${key}:${headers[key].trim()}\n`).join("")
+  const scope = `${shortDate}/${config.region}/s3/aws4_request`
+  const canonicalRequest = [method, url.pathname, "", canonicalHeaders, signedHeaders, payloadHash].join("\n")
+  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, sha256(canonicalRequest)].join("\n")
+  const signature = createHmac("sha256", signingKey(config.secretAccessKey, shortDate, config.region)).update(stringToSign).digest("hex")
+  headers.authorization = `AWS4-HMAC-SHA256 Credential=${config.accessKeyId}/${scope}, SignedHeaders=${signedHeaders}, Signature=${signature}`
+
+  const response = await fetch(url, { method, headers, body: body ? new Uint8Array(body) : undefined })
+  if (!response.ok) {
+    const detail = await response.text().catch(() => "")
+    throw new Error(`Storage request failed (${response.status}): ${detail.slice(0, 300)}`)
+  }
+}
+
+export async function createEvidenceDownloadUrl(objectKey: string, attachmentId: string, mimeType: string) {
+  const { url, config } = objectUrl(objectKey)
+  const now = new Date()
+  const amzDate = now.toISOString().replace(/[:-]|\.\d{3}/g, "")
+  const shortDate = amzDate.slice(0, 8)
+  const scope = `${shortDate}/${config.region}/s3/aws4_request`
+  const filenameExtension = mimeType === "application/pdf" ? "pdf" : mimeType === "image/jpeg" ? "jpg" : mimeType === "image/png" ? "png" : mimeType === "image/webp" ? "webp" : "txt"
+  const params: Record<string, string> = {
+    "X-Amz-Algorithm": "AWS4-HMAC-SHA256",
+    "X-Amz-Credential": `${config.accessKeyId}/${scope}`,
+    "X-Amz-Date": amzDate,
+    "X-Amz-Expires": "60",
+    "X-Amz-SignedHeaders": "host",
+    "response-content-disposition": `attachment; filename="evidencia-${attachmentId}.${filenameExtension}"`,
+    "response-content-type": "application/octet-stream",
+  }
+  const canonicalQuery = Object.entries(params)
+    .map(([key, value]) => [awsEncode(key), awsEncode(value)] as const)
+    .sort(([a], [b]) => a.localeCompare(b))
+    .map(([key, value]) => `${key}=${value}`)
+    .join("&")
+  const canonicalRequest = ["GET", url.pathname, canonicalQuery, `host:${url.host}\n`, "host", "UNSIGNED-PAYLOAD"].join("\n")
+  const stringToSign = ["AWS4-HMAC-SHA256", amzDate, scope, sha256(canonicalRequest)].join("\n")
+  const signature = createHmac("sha256", signingKey(config.secretAccessKey, shortDate, config.region)).update(stringToSign).digest("hex")
+  return `${url.origin}${url.pathname}?${canonicalQuery}&X-Amz-Signature=${signature}`
 }
 
 export function maxEvidenceBytes() {
@@ -97,19 +163,10 @@ export async function storeEvidence(input: {
     throw new Error("O tipo declarado não corresponde ao conteúdo do arquivo.")
   }
 
-  const { client, bucket } = getEvidenceStorage()
   const id = randomUUID()
   const objectKey = `complaints/${input.complaintId}/${id}.${extensionForMime(detectedMime)}`
-  const checksumSha256 = createHash("sha256").update(input.bytes).digest("hex")
-  await client.send(new PutObjectCommand({
-    Bucket: bucket,
-    Key: objectKey,
-    Body: input.bytes,
-    ContentLength: input.bytes.length,
-    ContentType: detectedMime,
-    ContentDisposition: "attachment",
-    Metadata: { sha256: checksumSha256 },
-  }))
+  const checksumSha256 = sha256(input.bytes)
+  await signedStorageRequest("PUT", objectKey, input.bytes, detectedMime)
 
   try {
     return await db.$transaction(async (tx) => {
@@ -139,7 +196,7 @@ export async function storeEvidence(input: {
       return attachment
     })
   } catch (error) {
-    await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: objectKey })).catch(() => undefined)
+    await signedStorageRequest("DELETE", objectKey).catch(() => undefined)
     throw error
   }
 }
@@ -152,7 +209,7 @@ export async function authorizeComplaintAccess(complaintId: string) {
 
   const user = await db.user.findUnique({
     where: { id: session.user.id },
-    select: { id: true, role: true, isActive: true, bettor: { select: { id: true } }, operator: { select: { id: true } } },
+    select: { id: true, role: true, isActive: true },
   })
   if (!user || !user.isActive) {
     return { response: NextResponse.json({ message: "Não autorizado." }, { status: 401 }) }
@@ -160,7 +217,7 @@ export async function authorizeComplaintAccess(complaintId: string) {
 
   const complaint = await db.reclamacao.findUnique({
     where: { id: complaintId },
-    select: { id: true, bettorId: true, operadorId: true, bettor: { select: { userId: true } }, operador: { select: { userId: true } } },
+    select: { id: true, bettor: { select: { userId: true } }, operador: { select: { userId: true } } },
   })
   if (!complaint) return { response: NextResponse.json({ message: "Reclamação não encontrada." }, { status: 404 }) }
 
@@ -173,6 +230,5 @@ export async function authorizeComplaintAccess(complaintId: string) {
 }
 
 export async function deleteEvidenceObject(objectKey: string) {
-  const { client, bucket } = getEvidenceStorage()
-  await client.send(new DeleteObjectCommand({ Bucket: bucket, Key: objectKey }))
+  await signedStorageRequest("DELETE", objectKey)
 }
