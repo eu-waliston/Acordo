@@ -53,7 +53,7 @@ export default function AdminLoginPage() {
     }
 
     const callbackUrl = searchParams.get("callbackUrl")
-    router.replace(callbackUrl?.startsWith("/") ? callbackUrl : "/admin/dashboard")
+    router.replace(callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/admin/dashboard")
     router.refresh()
   }
 
