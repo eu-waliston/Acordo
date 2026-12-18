@@ -17,7 +17,7 @@ function storageConfig() {
     throw new Error("S3_ENDPOINT deve ser HTTPS e não pode conter credenciais, query ou fragmento.")
   }
   return {
-    endpoint: endpoint.toString().replace(/\\/$/, ""),
+    endpoint: endpoint.toString().replace(/\/$/, ""),
     bucket: S3_BUCKET,
     region: process.env.S3_REGION || "auto",
     accessKeyId: S3_ACCESS_KEY_ID,
