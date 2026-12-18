@@ -1,68 +1,54 @@
 import { NextResponse } from "next/server"
-import { hash } from "bcrypt"
-import { db } from "@/lib/db"
+import { hash } from "bcryptjs"
 import { z } from "zod"
+import { db } from "@/lib/db"
 
 const registerSchema = z.object({
-  companyName: z.string().min(3, "O nome da empresa deve ter pelo menos 3 caracteres"),
-  email: z.string().email("E-mail inválido"),
-  password: z.string().min(6, "A senha deve ter pelo menos 6 caracteres"),
+  companyName: z.string().trim().min(3).max(160),
+  email: z.string().trim().email().max(254),
+  password: z.string().min(8).max(128),
+  lgpdConsent: z.literal(true),
 })
 
-export async function POST(req: Request) {
+export async function POST(request: Request) {
+  const parsed = registerSchema.safeParse(await request.json().catch(() => null))
+  if (!parsed.success) {
+    return NextResponse.json(
+      { message: "Dados inválidos. Confira os campos e aceite a política de privacidade.", errors: parsed.error.flatten() },
+      { status: 400 },
+    )
+  }
+
+  const { companyName, email, password } = parsed.data
+  const normalizedEmail = email.toLowerCase()
   try {
-    const body = await req.json()
-    const { companyName, email, password } = registerSchema.parse(body)
+    const existing = await db.user.findUnique({ where: { email: normalizedEmail }, select: { id: true } })
+    if (existing) return NextResponse.json({ message: "Este e-mail já está cadastrado." }, { status: 409 })
 
-    // Verificar se o e-mail já está em uso
-    const existingUser = await db.user.findUnique({
-      where: { email },
-    })
-
-    if (existingUser) {
-      return NextResponse.json({ message: "Este e-mail já está em uso." }, { status: 400 })
-    }
-
-    // Criar o usuário e o operador
-    const hashedPassword = await hash(password, 10)
-
+    const hashedPassword = await hash(password, 12)
     const user = await db.user.create({
       data: {
-        email,
-        hashedPassword,
         name: companyName,
+        email: normalizedEmail,
+        hashedPassword,
         role: "OPERATOR",
-        operator: {
-          create: {
-            companyName,
-          },
-        },
+        lgpdConsent: true,
+        lgpdConsentDate: new Date(),
+        lgpdConsentVersion: "1.0",
+        operator: { create: { companyName } },
       },
-      include: {
-        operator: true,
-      },
+      include: { operator: { select: { id: true } } },
     })
 
-    return NextResponse.json(
-      {
-        message: "Conta criada com sucesso",
-        user: {
-          id: user.id,
-          email: user.email,
-          name: user.name,
-          role: user.role,
-          operatorId: user.operator?.id,
-        },
-      },
-      { status: 201 },
-    )
+    return NextResponse.json({
+      message: "Conta de operador criada com sucesso.",
+      user: { id: user.id, name: user.name, email: user.email, role: user.role, operatorId: user.operator?.id },
+    }, { status: 201 })
   } catch (error) {
-    console.error("Erro ao registrar operador:", error)
-
-    if (error instanceof z.ZodError) {
-      return NextResponse.json({ message: "Dados inválidos", errors: error.errors }, { status: 400 })
+    if (typeof error === "object" && error !== null && "code" in error && error.code === "P2002") {
+      return NextResponse.json({ message: "Este e-mail já está cadastrado." }, { status: 409 })
     }
-
-    return NextResponse.json({ message: "Erro interno do servidor" }, { status: 500 })
+    console.error("Falha ao cadastrar operador:", error)
+    return NextResponse.json({ message: "Não foi possível criar a conta de operador." }, { status: 500 })
   }
 }
