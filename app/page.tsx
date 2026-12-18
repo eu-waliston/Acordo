@@ -4,6 +4,7 @@ import { ArrowRight, Shield, Users, Clock } from "lucide-react";
 import { FallbackImage } from "@/components/fallback-image";
 import { FluidBackground } from "@/components/fluid-background";
 import { Key } from "lucide-react";
+import { BrandLogo } from "@/components/brand-logo";
 
 export default function Home() {
   return (
@@ -81,7 +82,7 @@ export default function Home() {
       <section className="py-16 bg-white">
         <div className="container mx-auto px-4">
           <h2 className="text-3xl font-bold text-center mb-12 text-brand-teal-dark">
-            Por que escolher a ConciliaBets?
+            Por que escolher a Acordo?
           </h2>
           <div className="grid md:grid-cols-3 gap-8">
             <div className="bg-white p-6 rounded-lg shadow-md border-t-4 border-brand-teal hover:shadow-xl transition-all duration-300 hover:translate-y-[-5px]">
@@ -231,8 +232,7 @@ export default function Home() {
                 />
               </div>
               <p className="text-sm text-white/80">
-                A melhor plataforma de conciliação entre apostadores e bets do
-                Brasil.
+                Conflitos resolvidos. Relações equilibradas. Uma plataforma para aproximar pessoas e empresas.
               </p>
             </div>
             <div>
@@ -308,7 +308,7 @@ export default function Home() {
           </div>
           <div className="border-t border-white/20 mt-8 pt-8 text-sm text-center text-white/70">
             <p>
-              &copy; {new Date().getFullYear()} ConciliaBets. Todos os direitos
+              &copy; {new Date().getFullYear()} Acordo. Todos os direitos
               reservados.
             </p>
           </div>
