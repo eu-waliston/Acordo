@@ -31,8 +31,8 @@ export function DashboardLayout({ children, userType }: DashboardLayoutProps) {
   const pathname = usePathname()
   const [open, setOpen] = useState(false)
 
-  const getInitials = (name = "") => {
-    return name
+  const getInitials = (name: string | null | undefined = "") => {
+    return (name || "")
       .split(" ")
       .map((n) => n[0])
       .join("")
@@ -111,10 +111,6 @@ export function DashboardLayout({ children, userType }: DashboardLayoutProps) {
                         <User className="mr-2 h-4 w-4" />
                         <span>Perfil</span>
                       </Link>
-                    </DropdownMenuItem>
-                    <DropdownMenuItem>
-                      <Settings className="mr-2 h-4 w-4" />
-                      <span>Configurações</span>
                     </DropdownMenuItem>
                     <DropdownMenuSeparator />
                     <DropdownMenuItem onClick={() => signOut()}>
