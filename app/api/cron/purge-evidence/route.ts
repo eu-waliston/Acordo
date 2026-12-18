@@ -11,6 +11,7 @@ export async function GET(request: Request) {
   const expired = await db.reclamacaoAnexo.findMany({
     where: { status: "ACTIVE", retentionUntil: { lte: new Date() } },
     select: { id: true, objectKey: true, reclamacaoId: true, sizeBytes: true },
+    orderBy: { retentionUntil: "asc" },
     take: 100,
   })
 
@@ -21,7 +22,7 @@ export async function GET(request: Request) {
       await db.$transaction(async (tx) => {
         await tx.reclamacaoAnexo.update({
           where: { id: anexo.id },
-          data: { status: "PURGED", deletedAt: new Date(), objectKey: `purged/${anexo.id}/${Date.now()}` },
+          data: { status: "PURGED", deletedAt: new Date(), objectKey: `purged/${anexo.id}/${Date.now()}`, originalName: "evidencia-expurgada", uploadedById: null },
         })
         await tx.auditLog.create({
           data: {
