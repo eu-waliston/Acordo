@@ -229,7 +229,7 @@ export async function authorizeComplaintAccess(complaintId: string) {
   const effectiveRole = user.role === "USER" ? "BETTOR" : user.role
   const allowed = effectiveRole === "ADMIN"
     || (effectiveRole === "BETTOR" && complaint.bettor?.userId === user.id)
-    || (effectiveRole === "OPERATOR" && complaint.operador?.userId === user.id && complaint.operador.verificationStatus === "VERIFIED")
+    || (effectiveRole === "OPERATOR" && complaint.operador?.userId === user.id && complaint.operador?.verificationStatus === "VERIFIED")
   if (!allowed) return { response: NextResponse.json({ message: "Você não tem acesso a esta reclamação." }, { status: 403 }) }
 
   return { user, complaint }
