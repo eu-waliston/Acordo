@@ -1,53 +1,43 @@
 import NextAuth, { type NextAuthOptions } from "next-auth"
 import CredentialsProvider from "next-auth/providers/credentials"
-import { PrismaAdapter } from "@next-auth/prisma-adapter"
+import { compare } from "bcryptjs"
+import { z } from "zod"
 import { db } from "@/lib/db"
-import { compare } from "bcrypt"
+
+const credentialsSchema = z.object({
+  email: z.string().email(),
+  password: z.string().min(1),
+  role: z.enum(["ADMIN", "OPERATOR", "BETTOR"]),
+})
 
 export const authOptions: NextAuthOptions = {
-  adapter: PrismaAdapter(db),
-  session: {
-    strategy: "jwt",
-  },
-  pages: {
-    signIn: "/login",
-  },
+  secret: process.env.NEXTAUTH_SECRET,
+  session: { strategy: "jwt" },
+  pages: { signIn: "/login" },
   providers: [
     CredentialsProvider({
-      name: "Credentials",
+      name: "Email e senha",
       credentials: {
-        email: { label: "Email", type: "email" },
-        password: { label: "Password", type: "password" },
-        role: { label: "Role", type: "text" },
+        email: { label: "E-mail", type: "email" },
+        password: { label: "Senha", type: "password" },
+        role: { label: "Perfil", type: "text" },
       },
-      async authorize(credentials) {
-        if (!credentials?.email || !credentials?.password) {
-          return null
-        }
+      async authorize(rawCredentials) {
+        const parsed = credentialsSchema.safeParse(rawCredentials)
+        if (!parsed.success) return null
 
+        const { email, password, role } = parsed.data
         const user = await db.user.findUnique({
-          where: {
-            email: credentials.email,
-          },
-          include: {
-            operator: true,
-          },
+          where: { email: email.toLowerCase().trim() },
+          include: { operator: true },
         })
 
-        if (!user || !user.hashedPassword) {
+        if (!user || !user.isActive || !user.hashedPassword || user.role !== role) {
           return null
         }
 
-        // Verificar se o papel do usuário corresponde ao papel solicitado
-        if (credentials.role && user.role !== credentials.role) {
-          return null
-        }
-
-        const passwordMatch = await compare(credentials.password, user.hashedPassword)
-
-        if (!passwordMatch) {
-          return null
-        }
+        const passwordMatches = await compare(password, user.hashedPassword)
+        if (!passwordMatches) return null
 
         return {
           id: user.id,
@@ -60,25 +50,21 @@ export const authOptions: NextAuthOptions = {
     }),
   ],
   callbacks: {
-    async session({ session, token }) {
-      if (token) {
-        session.user.id = token.id as string
-        session.user.name = token.name as string
-        session.user.email = token.email as string
-        session.user.role = token.role as string
-        session.user.operatorId = token.operatorId as string | undefined
-      }
-      return session
-    },
     async jwt({ token, user }) {
       if (user) {
         token.id = user.id
-        token.name = user.name
-        token.email = user.email
         token.role = user.role
         token.operatorId = user.operatorId
       }
       return token
+    },
+    async session({ session, token }) {
+      if (session.user) {
+        session.user.id = String(token.id ?? "")
+        session.user.role = String(token.role ?? "")
+        session.user.operatorId = typeof token.operatorId === "string" ? token.operatorId : undefined
+      }
+      return session
     },
   },
 }
