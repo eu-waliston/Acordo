@@ -69,9 +69,7 @@
     "tailwindcss-animate": "^1.0.7",
     "vaul": "0.9.9",
     "zod": "3.25.76",
-    "@radix-ui/react-slot": "1.2.3",
-    "@aws-sdk/client-s3": "^3.800.0",
-    "@aws-sdk/s3-request-presigner": "^3.800.0"
+    "@radix-ui/react-slot": "1.2.3"
   },
   "devDependencies": {
     "@types/node": "22.20.8",
