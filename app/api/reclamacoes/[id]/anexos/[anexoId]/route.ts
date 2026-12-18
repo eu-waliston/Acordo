@@ -1,7 +1,5 @@
-import { GetObjectCommand } from "@aws-sdk/client-s3"
-import { getSignedUrl } from "@aws-sdk/s3-request-presigner"
 import { NextResponse } from "next/server"
-import { authorizeComplaintAccess, deleteEvidenceObject, getEvidenceStorage } from "@/lib/evidence"
+import { authorizeComplaintAccess, createEvidenceDownloadUrl, deleteEvidenceObject } from "@/lib/evidence"
 import { db } from "@/lib/db"
 
 type RouteContext = { params: Promise<{ id: string; anexoId: string }> }
