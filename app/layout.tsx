@@ -7,10 +7,12 @@ import { Toaster } from "@/components/ui/toaster"
 import { LgpdBanner } from "@/components/lgpd-banner"
 
 export const metadata: Metadata = {
-  title: "ConciliaBets - Conciliação e mediação entre Bets e Apostadores",
+  title: { default: "Acordo | Conflitos resolvidos. Relações equilibradas.", template: "%s | Acordo" },
   description:
-    "Acesse e concilie agora mesmo! Plataforma especializada em conciliação e mediação entre apostadores e operadores de apostas esportivas.",
-    generator: 'v0.dev'
+    "Plataforma independente para registro, acompanhamento e mediação de reclamações entre consumidores e empresas.",
+    applicationName: 'Acordo',
+    keywords: ['Acordo', 'mediação', 'reclamações', 'consumidor', 'resolução de conflitos'],
+    generator: 'Next.js',
 }
 
 export default function RootLayout({
