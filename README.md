@@ -46,8 +46,8 @@ A plataforma está em recuperação e evolução. O escopo atual prioriza uma ba
 1. Clone o repositório e instale as dependências:
 
    ```bash
-   git clone https://github.com/eu-waliston/ConciliaBets.git
-   cd ConciliaBets
+   git clone https://github.com/eu-waliston/acordo.git
+   cd acordo
    pnpm install
    ```
 
