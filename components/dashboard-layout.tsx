@@ -8,7 +8,7 @@ import { useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useSession, signOut } from "next-auth/react"
-import { Home, LogOut, Menu, Settings, User, X, User2 } from "lucide-react"
+import { Home, LogOut, Menu, User, X, User2 } from "lucide-react"
 
 import { Button } from "@/components/ui/button"
 import {
@@ -47,12 +47,6 @@ export function DashboardLayout({ children, userType }: DashboardLayoutProps) {
       icon: Home,
       current: pathname === "/dashboard/admin" || pathname === "/dashboard/operator" || pathname === "/dashboard/bettor",
     },
-    ...(userType === "admin" ? [{
-      name: "Configurações",
-      href: "/dashboard/admin/settings",
-      icon: Settings,
-      current: pathname === "/dashboard/admin/settings",
-    }] : []),
     {
       name: "Perfil",
       href: `/dashboard/${userType}/profile`,
