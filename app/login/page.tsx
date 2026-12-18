@@ -1,7 +1,7 @@
 "use client"
 
 import { useState } from "react"
-import { useRouter, useSearchParams } from "next/navigation"
+import { useRouter } from "next/navigation"
 import { signIn } from "next-auth/react"
 import { zodResolver } from "@hookform/resolvers/zod"
 import { useForm } from "react-hook-form"
@@ -22,10 +22,6 @@ const formSchema = z.object({
 
 export default function LoginPage() {
   const router = useRouter()
-  const searchParams = useSearchParams()
-  const requestedCallback = searchParams.get("callbackUrl") || "/dashboard/bettor"
-  const callbackUrl = requestedCallback.startsWith("/") && !requestedCallback.startsWith("//") ? requestedCallback : "/dashboard/bettor"
-  const role = searchParams.get("role")
   const { toast } = useToast()
   const [isLoading, setIsLoading] = useState(false)
 
@@ -44,7 +40,7 @@ export default function LoginPage() {
       const result = await signIn("credentials", {
         email: values.email,
         password: values.password,
-        role: role === "operator" ? "OPERATOR" : "BETTOR",
+        role: "BETTOR",
         redirect: false,
       })
 
@@ -62,7 +58,7 @@ export default function LoginPage() {
         description: "Redirecionando para o dashboard...",
       })
 
-      router.replace(callbackUrl)
+      router.replace("/dashboard/bettor")
       router.refresh()
     } catch (error) {
       console.error(error)
@@ -76,13 +72,7 @@ export default function LoginPage() {
     }
   }
 
-  // Determinar o título com base no parâmetro role
-  let roleTitle = "ConciliaBets"
-  if (role === "bettor") {
-    roleTitle = "Login de Apostador"
-  } else if (role === "operator") {
-    roleTitle = "Login de Operador"
-  }
+  const roleTitle = "Login de Apostador"
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-gray-100 dark:bg-gray-900 p-4">
