@@ -94,7 +94,7 @@ export async function createEvidenceDownloadUrl(objectKey: string, attachmentId:
   }
   const canonicalQuery = Object.entries(params)
     .map(([key, value]) => [awsEncode(key), awsEncode(value)] as const)
-    .sort(([a], [b]) => a.localeCompare(b))
+    .sort(([a], [b]) => (a < b ? -1 : a > b ? 1 : 0))
     .map(([key, value]) => `${key}=${value}`)
     .join("&")
   const canonicalRequest = ["GET", url.pathname, canonicalQuery, `host:${url.host}\n`, "host", "UNSIGNED-PAYLOAD"].join("\n")
