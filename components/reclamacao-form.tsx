@@ -14,7 +14,6 @@ import { Textarea } from "@/components/ui/textarea"
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select"
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form"
 import { toast } from "@/hooks/use-toast"
-import { v4 as uuidv4 } from "uuid"
 import { ArrowLeft } from "lucide-react"
 import {
   Dialog,
@@ -131,31 +130,16 @@ export function ReclamacaoForm({ userType }: ReclamacaoFormProps) {
     setIsSubmitting(true)
 
     try {
-      // Criar objeto de reclamação
-      const reclamacao = {
-        id: uuidv4(),
-        nome: data.nome,
-        email: data.email,
-        cpf: data.cpf,
-        titulo: data.titulo,
-        caseNumber: data.caseNumber,
-        jurisdicao: {
-          cidade: data.cidade,
-          estado: data.estado,
-        },
-        descricao: data.descricao,
-        bookmaker: data.bookmaker,
-        tipo: data.tipo,
-        data: new Date().toISOString(),
-        userType,
-        lido: false,
-      }
+      const response = await fetch("/api/reclamacoes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(data),
+      })
 
-      // Salvar no localStorage
-      const existingReclamacoes = localStorage.getItem("reclamacoes")
-      const reclamacoes = existingReclamacoes ? JSON.parse(existingReclamacoes) : []
-      reclamacoes.push(reclamacao)
-      localStorage.setItem("reclamacoes", JSON.stringify(reclamacoes))
+      const result = await response.json()
+      if (!response.ok) {
+        throw new Error(result.message || "Não foi possível registrar sua reclamação.")
+      }
 
       // Mostrar diálogo de confirmação
       setShowConfirmation(true)
@@ -163,8 +147,8 @@ export function ReclamacaoForm({ userType }: ReclamacaoFormProps) {
       console.error("Erro ao processar formulário:", error)
 
       toast({
-        title: "Erro ao processar",
-        description: "Ocorreu um erro ao processar sua reclamação. Tente novamente.",
+        title: "Erro ao registrar",
+        description: error instanceof Error ? error.message : "Ocorreu um erro ao registrar sua reclamação.",
         variant: "destructive",
       })
     } finally {
