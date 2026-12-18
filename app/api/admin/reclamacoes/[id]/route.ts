@@ -13,6 +13,9 @@ const complaintStatuses = [
   "Em mediação",
   "Resolvida",
   "Encerrada",
+  "Arquivada",
+  "Encerrado",
+  "Acordo Proposto",
 ] as const
 
 const updateSchema = z.object({
