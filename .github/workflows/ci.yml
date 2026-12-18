@@ -7,7 +7,7 @@ on:
       - main
 
 concurrency:
-  group: conciliabets-ci-${{ github.ref }}
+  group: acordo-ci-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:
@@ -16,9 +16,23 @@ permissions:
 jobs:
   validate:
     runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: acordo_ci
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d acordo_ci"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/conciliabets?schema=public
-      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/conciliabets?schema=public
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/acordo_ci?schema=public
+      DIRECT_URL: postgresql://postgres:postgres@localhost:5432/acordo_ci?schema=public
       NEXTAUTH_URL: http://localhost:3000
       NEXTAUTH_SECRET: ci-only-secret-do-not-use-in-production
     steps:
@@ -38,7 +52,7 @@ jobs:
           node-version: 20
 
       - name: Install dependencies
-        run: pnpm install
+        run: pnpm install --frozen-lockfile
 
       - name: Commit generated lockfile
         if: github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository
@@ -67,6 +81,9 @@ jobs:
 
       - name: Generate Prisma Client
         run: pnpm db:generate
+
+      - name: Apply database migrations
+        run: pnpm db:migrate
 
       - name: TypeScript
         run: pnpm typecheck
