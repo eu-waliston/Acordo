@@ -130,6 +130,11 @@ export async function DELETE(_request: Request, { params }: { params: Promise<{ 
     const exists = await db.reclamacao.findUnique({ where: { id }, select: { id: true } })
     if (!exists) return NextResponse.json({ message: "Reclamação não encontrada" }, { status: 404 })
 
+    const activeEvidenceCount = await db.reclamacaoAnexo.count({ where: { reclamacaoId: id, status: "ACTIVE" } })
+    if (activeEvidenceCount > 0) {
+      return NextResponse.json({ message: "Exclua as evidências vinculadas antes de excluir esta reclamação.", activeEvidenceCount }, { status: 409 })
+    }
+
     await db.$transaction([
       db.auditLog.create({
         data: {
