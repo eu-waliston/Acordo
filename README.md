@@ -94,9 +94,9 @@ As permissões são verificadas no servidor. A interface não é considerada uma
 
 ## Segurança, evidências e LGPD
 
-Os anexos são armazenados em bucket privado S3-compatible. O servidor valida o conteúdo real (assinatura/magic bytes), não confia apenas na extensão ou no MIME declarado, limita o tamanho e gera chaves aleatórias. Nesta primeira versão são aceitos PDF, JPEG, PNG, WebP e texto UTF-8; formatos Office e arquivos compactados não são aceitos.
+Os anexos são armazenados em bucket privado S3-compatible. O servidor valida o conteúdo real (assinatura/magic bytes), não confia apenas na extensão ou no MIME declarado, limita o tamanho a 4 MB (compatível com o limite de payload das funções serverless da Vercel) e gera chaves aleatórias. Nesta primeira versão são aceitos PDF, JPEG, PNG, WebP e texto UTF-8; formatos Office e arquivos compactados não são aceitos.
 
-As rotas exigem sessão e verificam o vínculo do usuário com a reclamação: apostador titular, operador associado ou administrador. Downloads são entregues por URL assinada com validade de 60 segundos. Nenhuma URL pública ou chave de objeto é exposta na listagem.
+As rotas exigem sessão e verificam o vínculo do usuário com a reclamação: apostador titular, operador associado ou administrador. A emissão de URLs assinadas para download (validade de 60 segundos) é auditada; a URL só é emitida após nova autorização por reclamação. Nenhuma URL pública ou chave de objeto é exposta na listagem.
 
 Uploads, downloads, exclusões e expurgos geram registros no AuditLog. A exclusão solicitada remove o objeto do storage e mantém apenas metadados mínimos de auditoria no banco. A política de retenção automática é configurável por `EVIDENCE_RETENTION_DAYS`; deixe-a vazia até definir prazo, base legal, necessidade de guarda e eventuais obrigações regulatórias com assessoria jurídica. O endpoint `/api/cron/purge-evidence` deve ser chamado diariamente com `Authorization: Bearer CRON_SECRET` para expurgar objetos vencidos. Configure `CRON_SECRET` e a agenda no provedor de deploy.
 
