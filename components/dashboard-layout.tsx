@@ -136,7 +136,7 @@ export function DashboardLayout({ children, userType }: DashboardLayoutProps) {
         <SheetContent side="left" className="w-64 p-0">
           <div className="flex flex-col h-full">
             <div className="flex items-center justify-between p-4 border-b">
-              <h1 className="text-xl font-bold">ConciliaBets</h1>
+              <BrandLogo width={148} height={48} className="h-10 w-auto" />
               <Button variant="ghost" size="icon" onClick={() => setOpen(false)}>
                 <X className="h-5 w-5" />
               </Button>
