@@ -42,7 +42,7 @@ const reclamacaoFormSchema = z.object({
   estado: z.string().min(2, {
     message: "O estado é obrigatório.",
   }),
-  descricao: z.string(),
+  descricao: z.string().min(20, { message: "Descreva o ocorrido com pelo menos 20 caracteres." }),
   bookmaker: z.string().min(2, {
     message: "Nome da casa de apostas é obrigatório.",
   }),
@@ -390,7 +390,7 @@ export function ReclamacaoForm({ userType }: ReclamacaoFormProps) {
         <DialogContent className="sm:max-w-md">
           <DialogHeader>
             <DialogTitle>Reclamação Enviada</DialogTitle>
-            <DialogDescription>Recebemos sua solicitação e iremos responder via email em breve.</DialogDescription>
+            <DialogDescription>Sua solicitação foi registrada e será encaminhada para análise.</DialogDescription>
           </DialogHeader>
           <DialogFooter>
             <Button onClick={handleCloseConfirmation} className="w-full">
