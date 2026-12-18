@@ -1,29 +1,14 @@
-import { PrismaClient } from "@prisma/client"
+// Compatibilidade com imports antigos. A aplicação mantém uma única instância Prisma.
+export { db } from "@/lib/db"
 
-// Adicionar logs em desenvolvimento
-const prismaClientSingleton = () => {
-  return new PrismaClient({
-    log: process.env.NODE_ENV === "development" ? ["query", "error", "warn"] : ["error"],
-  })
-}
+import { db } from "@/lib/db"
 
-type PrismaClientSingleton = ReturnType<typeof prismaClientSingleton>
-
-const globalForPrisma = globalThis as unknown as {
-  prisma: PrismaClientSingleton | undefined
-}
-
-export const db = globalForPrisma.prisma ?? prismaClientSingleton()
-
-if (process.env.NODE_ENV !== "production") globalForPrisma.prisma = db
-
-// Função para verificar a conexão com o banco de dados
-export async function checkDatabaseConnection() {
+export async function checkDatabaseConnection(): Promise<boolean> {
   try {
     await db.$queryRaw`SELECT 1`
     return true
   } catch (error) {
-    console.error("Erro ao conectar ao banco de dados:", error)
+    console.error("Falha ao verificar conexão com o banco de dados:", error)
     return false
   }
 }
