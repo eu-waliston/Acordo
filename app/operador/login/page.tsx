@@ -52,7 +52,7 @@ export default function OperadorLoginPage() {
     }
 
     const callbackUrl = searchParams.get("callbackUrl")
-    router.replace(callbackUrl?.startsWith("/") ? callbackUrl : "/operador/dashboard")
+    router.replace(callbackUrl?.startsWith("/") && !callbackUrl.startsWith("//") ? callbackUrl : "/operador/dashboard")
     router.refresh()
   }
 
